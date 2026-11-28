@@ -64,11 +64,11 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false)
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-bg text-fg font-sans">
       {/* Skip link */}
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2 focus:text-fg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2 focus:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {label('nav.skip')}
       </a>
@@ -85,7 +85,7 @@ export function AppShell() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `min-h-[44px] inline-flex items-center px-3 text-sm rounded transition-colors ${
+                `min-h-[44px] inline-flex items-center px-3 text-sm rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
                 }`
               }
@@ -112,7 +112,7 @@ export function AppShell() {
       </header>
 
       {/* Main content */}
-      <main id="main" className="flex-1 px-4 py-6 md:px-6">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 pb-24 md:px-8 md:pb-12">
         <Outlet />
       </main>
 
@@ -128,7 +128,7 @@ export function AppShell() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 ${
+                `flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   isActive ? 'text-fg font-medium' : 'text-muted'
                 }`
               }
@@ -140,7 +140,7 @@ export function AppShell() {
             type="button"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen((o) => !o)}
-            className="flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 text-muted"
+            className="flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {label('nav.more')}
           </button>
@@ -154,7 +154,7 @@ export function AppShell() {
                 to={to}
                 onClick={() => setMoreOpen(false)}
                 className={({ isActive }) =>
-                  `block min-h-[44px] flex items-center px-5 text-sm ${
+                  `min-h-[44px] flex items-center px-5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
                   }`
                 }
@@ -165,6 +165,6 @@ export function AppShell() {
           </div>
         )}
       </nav>
-    </>
+    </div>
   )
 }

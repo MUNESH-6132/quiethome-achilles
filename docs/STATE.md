@@ -1,6 +1,6 @@
 # STATE
 
-Phase: M1.
+Phase: M2.
 
 ## Done
 
@@ -9,10 +9,11 @@ Phase: M1.
 - M0.3 plan: data and i18n (docs/M0_DATA_AND_I18N.md).
 - M0.4 scaffold: configs, src/tests skeleton, CI, supabase init.
 - M0.5 specs: PRODUCT_SPEC, ARCHITECTURE, SCHEMA, DECISIONS updated.
+- M1 Design system and shell (tokens, UI primitives, contexts, router, AppShell).
 
 ## Next
 
-- M1 Design system and shell.
+- M2 Auth, legal, and deploy.
 
 ## Open
 
