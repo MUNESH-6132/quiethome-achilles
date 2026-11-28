@@ -11,6 +11,7 @@
 - g All data private by default.
 - h Activity record is the single data spine.
 - i Dark default, light available, tokens only.
-- j Minimum age 16, unconfirmed.
+- j Minimum age 16, confirmed.
 - k Release 1 solo, Release 2 social, Release 3 rooms, timeline, themes.
 - l Free tiers in beta. Agent never touches production. User runs git commit, supabase link, supabase db push.
+- m Greek navigation labels confirmed: Agora, Bibliotheke, Theatron, Hypomnemata, Askesis, Kairos, Epistole, Philia, Chronos, Oikos.

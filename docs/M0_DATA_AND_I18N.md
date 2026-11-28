@@ -49,7 +49,7 @@ only, never edited after it has been applied anywhere.
 Local stack:
 
 ```bash
-supabase init            # writes supabase/config.toml
+supabase init            # writes supabase/config.jsonc
 supabase migration new <name>
 supabase start          # boots the local stack via Docker
 supabase db reset       # replays migrations + seeds from scratch
@@ -57,7 +57,7 @@ supabase test db        # runs pgTAP policy tests in supabase/tests
 supabase stop           # stops the local stack
 ```
 
-Commit `supabase/config.toml` and `supabase/seed.sql`. The test folder layout is
+Commit `supabase/config.jsonc` and `supabase/seed.sql`. The test folder layout is
 to be confirmed with `supabase test new` at scaffold.
 
 Policy tests are SQL files under `supabase/tests`, run with `supabase test db`

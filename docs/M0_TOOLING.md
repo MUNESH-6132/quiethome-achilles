@@ -64,6 +64,8 @@ dist
 supabase/.temp
 playwright-report
 test-results
+*.tsbuildinfo
+.kilo/
 ```
 
 `.npmrc`:
@@ -315,7 +317,7 @@ export default defineConfig({
   --surface-raised: #1f232c;
   --fg: #e8eaed;
   --muted: #9aa0aa;
-  --accent: #ff0000; /* placeholder — final value in M1 */
+  --accent: #ff0000; /* placeholder, final value in M1 */
   --accent-fg: #ffffff;
   --danger: #ff5c5c;
   --focus: #4f8cff;
@@ -327,7 +329,7 @@ export default defineConfig({
   --surface-raised: #eef0f4;
   --fg: #14161a;
   --muted: #5b616e;
-  --accent: #ff0000; /* placeholder — final value in M1 */
+  --accent: #ff0000; /* placeholder, final value in M1 */
   --accent-fg: #ffffff;
   --danger: #d92d20;
   --focus: #2f6fed;
