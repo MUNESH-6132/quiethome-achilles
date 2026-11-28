@@ -48,7 +48,11 @@ export const plain = {
   'label.plain': 'Plain',
   'label.greek': 'Greek',
   'settings.appearance': 'Appearance',
-  'settings.labels': 'Labels',
+  'settings.labels': 'Label style',
+  'settings.lexicon': 'View Greek Lexicon',
+  'lexicon.title': 'The Greek Lexicon',
+  'lexicon.subtitle': 'Navigation and section titles in Greek',
+  'lexicon.close': 'Close',
   'nav.more': 'More',
   'state.notfound': 'Page not found',
 } as const

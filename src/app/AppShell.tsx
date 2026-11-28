@@ -4,6 +4,7 @@ import { BrandMark } from '../shared/ui/BrandMark'
 import { Button } from '../shared/ui/Button'
 import { useTheme } from './ThemeContext'
 import { useLabelStyle } from './LabelStyleContext'
+import { GreekLexiconModal } from './GreekLexiconModal'
 import { useLabel } from '../i18n/useLabel'
 
 const release1NavLinks = [
@@ -72,7 +73,7 @@ function ThemeToggle() {
 
 export function AppShell() {
   const label = useLabel()
-  const { labelStyle } = useLabelStyle()
+  const { labelStyle, lexiconOpen, closeLexicon } = useLabelStyle()
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
 
@@ -239,6 +240,7 @@ export function AppShell() {
           </div>
         )}
       </nav>
+      <GreekLexiconModal open={lexiconOpen} onClose={closeLexicon} />
     </div>
   )
 }

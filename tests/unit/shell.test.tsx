@@ -53,6 +53,41 @@ describe('AppShell navigation', () => {
     expect(screen.getAllByText('Agora').length).toBeGreaterThan(0)
   })
 
+  it('first switch to greek auto-opens the lexicon modal', () => {
+    localStorage.clear()
+    renderRouter('/settings')
+    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+    fireEvent.click(greekRadio)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('closing the modal persists greekLexiconSeen', () => {
+    localStorage.clear()
+    renderRouter('/settings')
+    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+    fireEvent.click(greekRadio)
+    const closeBtn = screen.getByRole('button', { name: /Close/i })
+    fireEvent.click(closeBtn)
+    expect(localStorage.getItem('greekLexiconSeen')).toBe('1')
+  })
+
+  it('does not auto-reopen after seen', () => {
+    localStorage.setItem('greekLexiconSeen', '1')
+    localStorage.setItem('labelStyle', 'plain')
+    renderRouter('/settings')
+    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+    fireEvent.click(greekRadio)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('reopen button opens the lexicon', () => {
+    localStorage.setItem('greekLexiconSeen', '1')
+    renderRouter('/settings')
+    const reopenBtn = screen.getByRole('button', { name: /View Greek Lexicon/i })
+    fireEvent.click(reopenBtn)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
   it('compact header theme toggle has 44px min size', () => {
     renderRouter('/')
     const toggleBtn = screen.getAllByRole('button', { name: /Light|Dark/i })[0]!

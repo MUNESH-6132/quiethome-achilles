@@ -3,6 +3,7 @@ import { Card } from '../shared/ui/Card'
 import { StateView } from '../shared/ui/StateView'
 import { PageTitle } from '../shared/ui/PageTitle'
 import { SegmentedControl } from '../shared/ui/SegmentedControl'
+import { Button } from '../shared/ui/Button'
 import { useTheme } from './ThemeContext'
 import { useLabelStyle } from './LabelStyleContext'
 import { useLabel } from '../i18n/useLabel'
@@ -22,6 +23,7 @@ export function SettingsPage() {
   const label = useLabel()
   const { theme, setTheme } = useTheme()
   const { labelStyle, setLabelStyle } = useLabelStyle()
+  const { openLexicon } = useLabelStyle()
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,6 +56,11 @@ export function SettingsPage() {
           onChange={setLabelStyle}
         />
         <p className="mt-4 text-sm text-muted">{label('settings.preview')}</p>
+        <div className="mt-4">
+          <Button variant="outline" onClick={openLexicon}>
+            {label('settings.lexicon')}
+          </Button>
+        </div>
       </Card>
       <Card>
         <h2 className="text-xl font-semibold text-fg mb-2">
