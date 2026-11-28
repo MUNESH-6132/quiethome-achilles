@@ -35,6 +35,7 @@ scan classes 'text-(white|black|gray-)|bg-(white|black|gray-|gradient)|border-(w
 scan emdash $'\xe2\x80\x94' src
 scan privacy 'Sealed|Locked' src/i18n
 scan brand 'Achilles|QuietHome' src --exclude-dir=i18n --exclude=config.ts
+scan fontdisplay 'font-display' src --exclude=BrandMark.tsx --exclude=PageTitle.tsx --exclude=globals.css
 
 if [ "$fail" -ne 0 ] || [ "$viol" -ne 0 ]; then
   echo "verify: FAILED (gates=$fail violations=$viol)"

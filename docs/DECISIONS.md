@@ -16,4 +16,4 @@
 - l Free tiers in beta. Agent never touches production. User runs git commit, supabase link, supabase db push.
 - m Greek navigation labels confirmed: Agora, Bibliotheke, Theatron, Hypomnemata, Askesis, Kairos, Epistole, Philia, Chronos, Oikos.
 - n Locked time capsules: owner deletion allowed before open_at; reading and editing body denied until open_at.
-- o UI direction: Stoic minimalist editorial aesthetic; Inter for UI and prose, Bebas Neue strictly for Achilles wordmark, Focus digits, and Timeline years; Dark Obsidian default and Warm Light Paper.
+- o UI direction: Stoic minimalist editorial aesthetic; Inter for UI and prose; Bebas Neue for Achilles wordmark, Focus digits, Timeline years, and section h1 (PageTitle: 40px mobile, 56px desktop, natural case, i18n label only); all text below h1 uses Inter.

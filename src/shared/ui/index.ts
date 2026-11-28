@@ -1,4 +1,6 @@
 export { BrandMark } from './BrandMark'
 export { Button } from './Button'
 export { Card } from './Card'
+export { PageTitle } from './PageTitle'
+export { SegmentedControl } from './SegmentedControl'
 export { StateView } from './StateView'

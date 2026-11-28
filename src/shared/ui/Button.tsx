@@ -5,7 +5,7 @@ type Variant = 'primary' | 'accent' | 'outline'
 const variantClass: Record<Variant, string> = {
   primary: 'bg-fg text-bg',
   accent: 'bg-accent text-accent-fg',
-  outline: 'border border-border bg-transparent text-fg',
+  outline: 'border border-border-strong bg-transparent text-fg',
 }
 
 export function Button({
