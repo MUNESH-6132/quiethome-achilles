@@ -8,8 +8,10 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
   --color-danger: var(--danger);
   --color-focus: var(--focus);
+  --color-border: var(--border);
 
   --radius-card: 0.75rem;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
@@ -19,25 +21,29 @@
 @custom-variant theme-light ([data-theme='light'] &);
 
 :root {
-  --bg: #0f1115;
-  --surface: #171a21;
-  --surface-raised: #1f232c;
-  --fg: #e8eaed;
-  --muted: #9aa0aa;
-  --accent: #ff0000; /* placeholder, final value in M1 */
-  --accent-fg: #ffffff;
-  --danger: #ff5c5c;
-  --focus: #4f8cff;
+  --bg: #0D0F13;
+  --surface: #15181E;
+  --surface-raised: #1D2129;
+  --fg: #EAECEF;
+  --muted: #8E95A2;
+  --accent: #C81E2B;
+  --accent-fg: #FFFFFF;
+  --accent-text: #F25C66;
+  --danger: #FF5C5C;
+  --focus: #4F8CFF;
+  --border: #262B36;
 }
 
 [data-theme='light'] {
-  --bg: #f7f8fa;
-  --surface: #ffffff;
-  --surface-raised: #eef0f4;
-  --fg: #14161a;
-  --muted: #5b616e;
-  --accent: #ff0000; /* placeholder, final value in M1 */
-  --accent-fg: #ffffff;
-  --danger: #d92d20;
-  --focus: #2f6fed;
+  --bg: #F6F5F1;
+  --surface: #FFFFFF;
+  --surface-raised: #ECEAE4;
+  --fg: #14161A;
+  --muted: #616773;
+  --accent: #B91C1C;
+  --accent-fg: #FFFFFF;
+  --accent-text: #B91C1C;
+  --danger: #D92D20;
+  --focus: #2F6FED;
+  --border: #E2E0D8;
 }
