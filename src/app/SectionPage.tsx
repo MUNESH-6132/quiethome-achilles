@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { Card } from '../shared/ui/Card'
 import { StateView } from '../shared/ui/StateView'
-import { Button } from '../shared/ui/Button'
+import { PageTitle } from '../shared/ui/PageTitle'
+import { SegmentedControl } from '../shared/ui/SegmentedControl'
 import { useTheme } from './ThemeContext'
 import { useLabelStyle } from './LabelStyleContext'
 import { useLabel } from '../i18n/useLabel'
@@ -11,7 +12,7 @@ export function SectionPage({ titleKey }: { titleKey: LabelKey }) {
   const label = useLabel()
   return (
     <Card>
-      <h1 className="text-fg text-xl font-medium mb-4">{label(titleKey)}</h1>
+      <PageTitle>{label(titleKey)}</PageTitle>
       <StateView state="empty" />
     </Card>
   )
@@ -23,29 +24,68 @@ export function SettingsPage() {
   const { labelStyle, setLabelStyle } = useLabelStyle()
 
   return (
-    <Card>
-      <h1 className="text-fg text-xl font-medium mb-4">{label('nav.settings')}</h1>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <span className="text-muted text-sm">{label('settings.appearance')}</span>
-          <Button
-            variant="outline"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          >
-            {theme === 'dark' ? label('theme.light') : label('theme.dark')}
-          </Button>
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-muted text-sm">{label('settings.labels')}</span>
-          <Button
-            variant="outline"
-            onClick={() => setLabelStyle(labelStyle === 'plain' ? 'greek' : 'plain')}
-          >
-            {labelStyle === 'plain' ? label('label.greek') : label('label.plain')}
-          </Button>
-        </div>
-      </div>
-    </Card>
+    <div className="flex flex-col gap-6">
+      <PageTitle>{label('nav.settings')}</PageTitle>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-4">
+          {label('settings.appearance')}
+        </h2>
+        <SegmentedControl
+          aria-label={label('settings.appearance')}
+          options={[
+            { value: 'dark', label: label('theme.dark') },
+            { value: 'light', label: label('theme.light') },
+          ]}
+          value={theme}
+          onChange={setTheme}
+        />
+      </Card>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-4">
+          {label('settings.labels')}
+        </h2>
+        <SegmentedControl
+          aria-label={label('settings.labels')}
+          options={[
+            { value: 'plain', label: label('label.plain') },
+            { value: 'greek', label: label('label.greek') },
+          ]}
+          value={labelStyle}
+          onChange={setLabelStyle}
+        />
+        <p className="mt-4 text-sm text-muted">{label('settings.preview')}</p>
+      </Card>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-2">
+          {label('settings.account')}
+        </h2>
+        <p className="text-sm text-muted">{label('settings.planned')}</p>
+      </Card>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-2">
+          {label('settings.focus')}
+        </h2>
+        <p className="text-sm text-muted">{label('settings.planned')}</p>
+      </Card>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-2">
+          {label('settings.privacy')}
+        </h2>
+        <p className="text-sm text-muted">{label('settings.planned')}</p>
+      </Card>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-2">
+          {label('settings.data')}
+        </h2>
+        <p className="text-sm text-muted">{label('settings.planned')}</p>
+      </Card>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-2">
+          {label('settings.about')}
+        </h2>
+        <p className="text-sm text-muted">{label('settings.planned')}</p>
+      </Card>
+    </div>
   )
 }
 
@@ -53,7 +93,7 @@ export function NotFoundPage() {
   const label = useLabel()
   return (
     <Card>
-      <p className="text-muted mb-4">{label('state.notfound')}</p>
+      <PageTitle>{label('state.notfound')}</PageTitle>
       <Link
         to="/"
         className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-2"

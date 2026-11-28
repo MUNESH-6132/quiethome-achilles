@@ -34,27 +34,38 @@ const mobileMoreLinks = [
 function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const label = useLabel()
+  const isDark = theme === 'dark'
   return (
     <Button
       variant="outline"
-      aria-label={theme === 'dark' ? label('theme.light') : label('theme.dark')}
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      className="min-h-[44px] min-w-[44px] px-0"
+      aria-label={isDark ? label('theme.light') : label('theme.dark')}
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
     >
-      {theme === 'dark' ? label('theme.light') : label('theme.dark')}
-    </Button>
-  )
-}
-
-function LabelToggle() {
-  const { labelStyle, setLabelStyle } = useLabelStyle()
-  const label = useLabel()
-  return (
-    <Button
-      variant="outline"
-      aria-label={labelStyle === 'plain' ? label('label.greek') : label('label.plain')}
-      onClick={() => setLabelStyle(labelStyle === 'plain' ? 'greek' : 'plain')}
-    >
-      {labelStyle === 'plain' ? label('label.greek') : label('label.plain')}
+      {isDark ? (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="h-5 w-5"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      ) : (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="h-5 w-5"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      )}
     </Button>
   )
 }
@@ -104,7 +115,8 @@ export function AppShell() {
       </a>
 
       {/* Desktop header */}
-      <header className="hidden md:flex items-center gap-6 border-b border-border bg-surface px-6 py-3">
+      <header className="hidden md:block border-b border-divider bg-surface">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-3 md:px-8">
         <Link to="/" aria-label={label('app.name')}>
           <BrandMark />
         </Link>
@@ -140,18 +152,19 @@ export function AppShell() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <LabelToggle />
         </div>
+      </div>
       </header>
 
       {/* Mobile header */}
-      <header className="md:hidden flex items-center justify-between border-b border-border bg-surface px-4 py-3">
-        <Link to="/" aria-label={label('app.name')}>
-          <BrandMark />
-        </Link>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LabelToggle />
+      <header className="md:hidden border-b border-divider bg-surface">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 md:px-8">
+          <Link to="/" aria-label={label('app.name')}>
+            <BrandMark />
+          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -165,7 +178,7 @@ export function AppShell() {
       {/* Mobile bottom nav */}
       <nav
         aria-label="Bottom navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border bg-surface"
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-divider bg-surface"
       >
         <div className="flex items-center">
           {mobileBottomLinks.map(({ to, label: key, end }) => (
@@ -208,7 +221,7 @@ export function AppShell() {
         </div>
 
         {moreOpen && (
-          <div className="border-t border-border bg-surface">
+          <div className="bg-surface border-t border-divider bg-surface">
             {mobileMoreLinks.map(({ to, label: key }) => (
               <NavLink
                 key={to}

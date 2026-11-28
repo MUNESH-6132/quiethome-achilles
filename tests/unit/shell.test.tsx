@@ -46,11 +46,22 @@ describe('AppShell navigation', () => {
   })
 
   it('LabelStyle toggle switches Home label to Agora (greek)', () => {
+    renderRouter('/settings')
+    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+    fireEvent.click(greekRadio)
     renderRouter('/')
-    const labelToggle = screen.getAllByRole('button', { name: /Greek|Plain/i })[0]!
-    expect(screen.getAllByText('Home').length).toBeGreaterThan(0)
-    fireEvent.click(labelToggle)
     expect(screen.getAllByText('Agora').length).toBeGreaterThan(0)
+  })
+
+  it('compact header theme toggle has 44px min size', () => {
+    renderRouter('/')
+    const toggleBtn = screen.getAllByRole('button', { name: /Light|Dark/i })[0]!
+    expect(toggleBtn.className).toMatch(/min-w-\[44px\]/)
+  })
+
+  it('PageTitle renders an h1 on section pages', () => {
+    renderRouter('/books')
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
   })
 
   it('renders NotFoundPage on unknown route', () => {
