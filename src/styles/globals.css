@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-focus: var(--focus);
+
+  --radius-card: 0.75rem;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Bebas Neue', 'Inter Variable', sans-serif;
+}
+
+@custom-variant theme-light ([data-theme='light'] &);
+
+:root {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-raised: #1f232c;
+  --fg: #e8eaed;
+  --muted: #9aa0aa;
+  --accent: #ff0000; /* placeholder, final value in M1 */
+  --accent-fg: #ffffff;
+  --danger: #ff5c5c;
+  --focus: #4f8cff;
+}
+
+[data-theme='light'] {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-raised: #eef0f4;
+  --fg: #14161a;
+  --muted: #5b616e;
+  --accent: #ff0000; /* placeholder, final value in M1 */
+  --accent-fg: #ffffff;
+  --danger: #d92d20;
+  --focus: #2f6fed;
+}
