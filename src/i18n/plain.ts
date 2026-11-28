@@ -39,6 +39,14 @@ export const plain = {
   'letters.capsule': 'Time Capsule',
   'privacy.private': 'Private',
   'privacy.hidden': 'Hidden',
+  'theme.dark': 'Dark',
+  'theme.light': 'Light',
+  'label.plain': 'Plain',
+  'label.greek': 'Greek',
+  'settings.appearance': 'Appearance',
+  'settings.labels': 'Labels',
+  'nav.more': 'More',
+  'state.notfound': 'Page not found',
 } as const
 
 export type LabelKey = keyof typeof plain

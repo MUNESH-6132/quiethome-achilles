@@ -1,0 +1,170 @@
+import { NavLink, Outlet, Link } from 'react-router'
+import { useState } from 'react'
+import { BrandMark } from '../shared/ui/BrandMark'
+import { Button } from '../shared/ui/Button'
+import { useTheme } from './ThemeContext'
+import { useLabelStyle } from './LabelStyleContext'
+import { useLabel } from '../i18n/useLabel'
+
+const release1NavLinks = [
+  { to: '/', label: 'nav.home' as const, end: true },
+  { to: '/books', label: 'nav.books' as const },
+  { to: '/movies', label: 'nav.screen' as const },
+  { to: '/journal', label: 'nav.journal' as const },
+  { to: '/habits', label: 'nav.habits' as const },
+  { to: '/focus', label: 'nav.focus' as const },
+  { to: '/letters', label: 'nav.letters' as const },
+  { to: '/settings', label: 'nav.settings' as const },
+]
+
+const mobileBottomLinks = [
+  { to: '/', label: 'nav.home' as const, end: true },
+  { to: '/books', label: 'nav.books' as const },
+  { to: '/journal', label: 'nav.journal' as const },
+  { to: '/habits', label: 'nav.habits' as const },
+  { to: '/focus', label: 'nav.focus' as const },
+]
+
+const mobileMoreLinks = [
+  { to: '/movies', label: 'nav.screen' as const },
+  { to: '/letters', label: 'nav.letters' as const },
+  { to: '/settings', label: 'nav.settings' as const },
+]
+
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme()
+  const label = useLabel()
+  return (
+    <Button
+      variant="outline"
+      aria-label={theme === 'dark' ? label('theme.light') : label('theme.dark')}
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+    >
+      {theme === 'dark' ? label('theme.light') : label('theme.dark')}
+    </Button>
+  )
+}
+
+function LabelToggle() {
+  const { labelStyle, setLabelStyle } = useLabelStyle()
+  const label = useLabel()
+  return (
+    <Button
+      variant="outline"
+      aria-label={labelStyle === 'plain' ? label('label.greek') : label('label.plain')}
+      onClick={() => setLabelStyle(labelStyle === 'plain' ? 'greek' : 'plain')}
+    >
+      {labelStyle === 'plain' ? label('label.greek') : label('label.plain')}
+    </Button>
+  )
+}
+
+export function AppShell() {
+  const label = useLabel()
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  return (
+    <>
+      {/* Skip link */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2 focus:text-fg"
+      >
+        {label('nav.skip')}
+      </a>
+
+      {/* Desktop header */}
+      <header className="hidden md:flex items-center gap-6 border-b border-border bg-surface px-6 py-3">
+        <Link to="/" aria-label={label('app.name')}>
+          <BrandMark />
+        </Link>
+        <nav aria-label="Main navigation" className="flex flex-1 items-center gap-1">
+          {release1NavLinks.map(({ to, label: key, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `min-h-[44px] inline-flex items-center px-3 text-sm rounded transition-colors ${
+                  isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
+                }`
+              }
+            >
+              {label(key)}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LabelToggle />
+        </div>
+      </header>
+
+      {/* Mobile header */}
+      <header className="md:hidden flex items-center justify-between border-b border-border bg-surface px-4 py-3">
+        <Link to="/" aria-label={label('app.name')}>
+          <BrandMark />
+        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LabelToggle />
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main id="main" className="flex-1 px-4 py-6 md:px-6">
+        <Outlet />
+      </main>
+
+      {/* Mobile bottom nav */}
+      <nav
+        aria-label="Bottom navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border bg-surface"
+      >
+        <div className="flex items-center">
+          {mobileBottomLinks.map(({ to, label: key, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 ${
+                  isActive ? 'text-fg font-medium' : 'text-muted'
+                }`
+              }
+            >
+              {label(key)}
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((o) => !o)}
+            className="flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 text-muted"
+          >
+            {label('nav.more')}
+          </button>
+        </div>
+
+        {moreOpen && (
+          <div className="border-t border-border bg-surface">
+            {mobileMoreLinks.map(({ to, label: key }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={() => setMoreOpen(false)}
+                className={({ isActive }) =>
+                  `block min-h-[44px] flex items-center px-5 text-sm ${
+                    isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
+                  }`
+                }
+              >
+                {label(key)}
+              </NavLink>
+            ))}
+          </div>
+        )}
+      </nav>
+    </>
+  )
+}

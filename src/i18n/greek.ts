@@ -40,4 +40,12 @@ export const greek: Labels = {
   'letters.capsule': 'Kapsoula',
   'privacy.private': 'Idiotiko',
   'privacy.hidden': 'Krymmeno',
+  'theme.dark': 'Dark',
+  'theme.light': 'Light',
+  'label.plain': 'Plain',
+  'label.greek': 'Greek',
+  'settings.appearance': 'Appearance',
+  'settings.labels': 'Labels',
+  'nav.more': 'Plio',
+  'state.notfound': 'Page not found',
 }

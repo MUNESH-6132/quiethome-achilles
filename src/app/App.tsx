@@ -1,9 +1,14 @@
-import { plain } from '../i18n/plain'
+import { RouterProvider } from 'react-router'
+import { ThemeProvider } from './ThemeContext'
+import { LabelStyleProvider } from './LabelStyleContext'
+import { router } from './router'
 
 export function App() {
   return (
-    <main className="min-h-screen bg-bg text-fg font-sans p-6">
-      <h1 className="font-display text-3xl text-accent">{plain['app.name']}</h1>
-    </main>
+    <ThemeProvider>
+      <LabelStyleProvider>
+        <RouterProvider router={router} />
+      </LabelStyleProvider>
+    </ThemeProvider>
   )
 }
