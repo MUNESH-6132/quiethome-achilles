@@ -1,6 +1,6 @@
 # STATE
 
-Phase: M0.
+Phase: M1.
 
 ## Done
 
@@ -8,10 +8,11 @@ Phase: M0.
 - M0.2 plan: rules of engagement (docs/M0_RULES.md).
 - M0.3 plan: data and i18n (docs/M0_DATA_AND_I18N.md).
 - M0.4 scaffold: configs, src/tests skeleton, CI, supabase init.
+- M0.5 specs: PRODUCT_SPEC, ARCHITECTURE, SCHEMA, DECISIONS updated.
 
 ## Next
 
-- M0.5 architecture docs (PRODUCT_SPEC, ARCHITECTURE, SCHEMA), then M1 Design system and shell.
+- M1 Design system and shell.
 
 ## Open
 
@@ -20,4 +21,4 @@ Phase: M0.
 - Vercel.
 - TMDB key.
 - Sentry.
-- Time capsule deletion rule before open_at.
+- Check Achilles domain and handle availability before M2.
