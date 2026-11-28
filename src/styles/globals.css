@@ -35,15 +35,52 @@
 }
 
 [data-theme='light'] {
-  --bg: #F6F5F1;
-  --surface: #FFFFFF;
-  --surface-raised: #ECEAE4;
-  --fg: #14161A;
-  --muted: #616773;
+  --bg: #F2EFE9;
+  --surface: #FAF8F5;
+  --surface-raised: #E7E2D8;
+  --fg: #121316;
+  --muted: #454952;
   --accent: #B91C1C;
-  --accent-fg: #FFFFFF;
-  --accent-text: #B91C1C;
-  --danger: #D92D20;
-  --focus: #2F6FED;
-  --border: #E2E0D8;
+  --accent-fg: #FAF8F5;
+  --accent-text: #A61B1B;
+  --danger: #B42318;
+  --focus: #1D4ED8;
+  --border: #CFC9BC;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes label-swap {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 180ms ease-out both;
+}
+
+.animate-label-swap {
+  animation: label-swap 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-label-swap {
+    animation: none;
+  }
 }

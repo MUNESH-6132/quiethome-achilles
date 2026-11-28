@@ -1,5 +1,5 @@
-import { NavLink, Outlet, Link } from 'react-router'
-import { useState } from 'react'
+import { NavLink, Outlet, Link, useLocation } from 'react-router'
+import { useState, useRef, useLayoutEffect } from 'react'
 import { BrandMark } from '../shared/ui/BrandMark'
 import { Button } from '../shared/ui/Button'
 import { useTheme } from './ThemeContext'
@@ -61,7 +61,37 @@ function LabelToggle() {
 
 export function AppShell() {
   const label = useLabel()
+  const { labelStyle } = useLabelStyle()
   const [moreOpen, setMoreOpen] = useState(false)
+  const location = useLocation()
+
+  // Sliding indicator for desktop nav
+  const navRef = useRef<HTMLElement>(null)
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 })
+
+  useLayoutEffect(() => {
+    if (!navRef.current) return
+    const navEl = navRef.current
+    const navWidth = navEl.getBoundingClientRect().width
+    if (navWidth <= 0) return
+    const active = navEl.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!active) return
+    const navRect = navEl.getBoundingClientRect()
+    const linkRect = active.getBoundingClientRect()
+    setIndicator({
+      left: linkRect.left - navRect.left,
+      width: linkRect.width,
+    })
+  }, [location.pathname, labelStyle])
+
+  const indicatorStyle =
+    indicator.width > 0
+      ? {
+          transform: `translateX(${indicator.left}px) scaleX(${indicator.width})`,
+          transformOrigin: 'left',
+          transition: 'transform 200ms ease',
+        }
+      : { display: 'none' }
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg font-sans">
@@ -78,22 +108,36 @@ export function AppShell() {
         <Link to="/" aria-label={label('app.name')}>
           <BrandMark />
         </Link>
-        <nav aria-label="Main navigation" className="flex flex-1 items-center gap-1">
-          {release1NavLinks.map(({ to, label: key, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `min-h-[44px] inline-flex items-center px-3 text-sm rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
-                }`
-              }
-            >
-              {label(key)}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="relative flex flex-1 flex-col">
+          <nav ref={navRef} aria-label="Main navigation" className="flex items-center gap-1">
+            {release1NavLinks.map(({ to, label: key, end }, i) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `min-h-[44px] inline-flex items-center px-3 text-sm rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                    isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
+                  }`
+                }
+              >
+                <span
+                  key={`${labelStyle}-${key}`}
+                  className="animate-label-swap"
+                  style={{ animationDelay: `${i * 35}ms` }}
+                >
+                  {label(key)}
+                </span>
+              </NavLink>
+            ))}
+          </nav>
+          {/* Sliding crimson underline indicator */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-px bg-accent motion-reduce:transition-none"
+            style={indicatorStyle}
+          />
+        </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <LabelToggle />
@@ -113,7 +157,9 @@ export function AppShell() {
 
       {/* Main content */}
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 pb-24 md:px-8 md:pb-12">
-        <Outlet />
+        <div key={location.pathname} className="animate-page-enter">
+          <Outlet />
+        </div>
       </main>
 
       {/* Mobile bottom nav */}
@@ -128,12 +174,27 @@ export function AppShell() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                `flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   isActive ? 'text-fg font-medium' : 'text-muted'
                 }`
               }
             >
-              {label(key)}
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 left-0 right-0 h-[2px] bg-accent"
+                    />
+                  )}
+                  <span
+                    key={`${labelStyle}-${key}`}
+                    className="animate-label-swap"
+                  >
+                    {label(key)}
+                  </span>
+                </>
+              )}
             </NavLink>
           ))}
           <button

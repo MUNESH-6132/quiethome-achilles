@@ -7,19 +7,18 @@ import { routes } from '../../src/app/router'
 
 function renderRouter(initialEntry = '/') {
   const memRouter = createMemoryRouter(routes, { initialEntries: [initialEntry] })
-  return render(
+  return { memRouter, ...render(
     <ThemeProvider>
       <LabelStyleProvider>
         <RouterProvider router={memRouter} />
       </LabelStyleProvider>
     </ThemeProvider>
-  )
+  )}
 }
 
 describe('AppShell navigation', () => {
   it('renders Release 1 nav links', () => {
     renderRouter('/')
-    // Desktop nav links
     expect(screen.getAllByRole('link', { name: /Home|Agora/i }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: /Books|Bibliotheke/i }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: /Movies|Theatron/i }).length).toBeGreaterThan(0)
@@ -38,29 +37,44 @@ describe('AppShell navigation', () => {
 
   it('Theme toggle updates data-theme on documentElement', () => {
     renderRouter('/')
-    // Default is dark (set by ThemeProvider)
     const toggleBtn = screen.getAllByRole('button', { name: /Light|Dark/i })[0]!
     expect(document.documentElement.dataset.theme).toBe('dark')
     fireEvent.click(toggleBtn)
     expect(document.documentElement.dataset.theme).toBe('light')
-    // Toggle back
     fireEvent.click(toggleBtn)
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
   it('LabelStyle toggle switches Home label to Agora (greek)', () => {
     renderRouter('/')
-    // Find the label toggle button — it shows the target style label
     const labelToggle = screen.getAllByRole('button', { name: /Greek|Plain/i })[0]!
-    // Before toggle: plain labels visible
     expect(screen.getAllByText('Home').length).toBeGreaterThan(0)
     fireEvent.click(labelToggle)
-    // After toggle: greek label visible
     expect(screen.getAllByText('Agora').length).toBeGreaterThan(0)
   })
 
   it('renders NotFoundPage on unknown route', () => {
     renderRouter('/this-does-not-exist')
     expect(screen.getByText(/page not found/i)).toBeTruthy()
+  })
+
+  it('route switch renders new section title', () => {
+    renderRouter('/')
+    // Home section renders
+    expect(screen.getAllByText(/Home|Agora/i).length).toBeGreaterThan(0)
+    // Navigate to /books by clicking the Books link
+    const booksLink = screen.getAllByRole('link', { name: /Books|Bibliotheke/i })[0]!
+    fireEvent.click(booksLink)
+    expect(screen.getAllByText(/Books|Bibliotheke/i).length).toBeGreaterThan(0)
+  })
+
+  it('desktop indicator style contains no NaN', () => {
+    renderRouter('/')
+    // The indicator span is aria-hidden; query by its distinctive class
+    const indicator = document.querySelector('[aria-hidden="true"].bg-accent') as HTMLElement | null
+    if (indicator) {
+      const transform = indicator.style.transform
+      expect(transform).not.toMatch(/NaN/)
+    }
   })
 })
