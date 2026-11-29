@@ -5,6 +5,7 @@ import { SectionPage, SettingsPage, NotFoundPage } from './SectionPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { LegalPage } from '../features/legal/LegalPage'
+import { OnboardingPage } from '../features/onboarding/OnboardingPage'
 
 export const routes = [
   {
@@ -26,7 +27,7 @@ export const routes = [
           { path: 'focus', element: <SectionPage titleKey="nav.focus" /> },
           { path: 'letters', element: <SectionPage titleKey="nav.letters" /> },
           { path: 'settings', element: <SettingsPage /> },
-          { path: 'onboarding', element: <SectionPage titleKey="onboarding.welcome" /> },
+          { path: 'onboarding', element: <OnboardingPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
