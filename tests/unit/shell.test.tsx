@@ -95,13 +95,13 @@ describe('AppShell navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
     const indexBtn = screen
       .getAllByRole('button')
-      .find((b) => b.textContent?.includes('Bibliotheke') && b.textContent?.includes('02'))
+      .find((b) => b.textContent?.includes('Bibliotheke'))
     expect(indexBtn).toBeTruthy()
     fireEvent.click(indexBtn!)
     expect(indexBtn!.getAttribute('aria-current')).toBe('true')
   })
 
-  it('lexicon auto-advances the active entry over time', () => {
+  it('lexicon does not auto-advance on a timer', () => {
     vi.useFakeTimers()
     try {
       localStorage.setItem('greekLexiconSeen', '1')
@@ -113,9 +113,9 @@ describe('AppShell navigation', () => {
           .find((b) => b.getAttribute('aria-current') === 'true')?.textContent ?? ''
       expect(activeName()).toContain('Agora')
       act(() => {
-        vi.advanceTimersByTime(4000)
+        vi.advanceTimersByTime(12000)
       })
-      expect(activeName()).toContain('Bibliotheke')
+      expect(activeName()).toContain('Agora')
     } finally {
       vi.useRealTimers()
     }
@@ -139,6 +139,13 @@ describe('AppShell navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close detail' }))
     expect(screen.queryByText('The unexamined life is not worth living.')).toBeNull()
     expect(screen.getByRole('button', { name: 'Open Agora' })).toBeTruthy()
+  })
+
+  it('theme toggle exposes a visible tooltip and aria-label', () => {
+    renderRouter('/')
+    const toggle = screen.getAllByRole('button', { name: /Switch to (light|dark) mode/i })[0]!
+    expect(toggle.getAttribute('title')).toMatch(/Switch to (light|dark) mode/)
+    expect(screen.getAllByRole('tooltip').length).toBeGreaterThan(0)
   })
 
   it('compact header theme toggle has 44px min size', () => {

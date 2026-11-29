@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 import { Card } from '../shared/ui/Card'
-import { StateView } from '../shared/ui/StateView'
 import { PageTitle } from '../shared/ui/PageTitle'
 import { SegmentedControl } from '../shared/ui/SegmentedControl'
 import { Button } from '../shared/ui/Button'
@@ -9,13 +8,31 @@ import { useLabelStyle } from './LabelStyleContext'
 import { useLabel } from '../i18n/useLabel'
 import type { LabelKey } from '../i18n/plain'
 
+const sectionPurpose: Partial<Record<LabelKey, string>> = {
+  'nav.home': 'The activity spine. Every entry you record gathers here as a quiet record of the day.',
+  'nav.books': 'Your shelves, read and unread, kept in order and open to reflection.',
+  'nav.screen': 'What you watched and why, gathered as a record of attention.',
+  'nav.journal': 'Private notes to yourself, written without an audience.',
+  'nav.habits': 'Small daily acts, tracked until they stop needing will.',
+  'nav.focus': 'Time given its whole attention, one session at a time.',
+  'nav.letters': 'Words for one reader, sent or held back.',
+}
+
 export function SectionPage({ titleKey }: { titleKey: LabelKey }) {
   const label = useLabel()
+  const purpose = sectionPurpose[titleKey]
+
   return (
-    <Card>
+    <div className="flex flex-col gap-4">
       <PageTitle>{label(titleKey)}</PageTitle>
-      <StateView state="empty" />
-    </Card>
+      <p className="max-w-prose text-sm text-muted">
+        {purpose ?? 'This section is being prepared.'}
+      </p>
+      <p className="flex items-center gap-2 text-xs text-muted">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-divider" />
+        Arriving in Phase M4 and M5
+      </p>
+    </div>
   )
 }
 

@@ -7,8 +7,8 @@ export function BrandMark() {
 
   return (
     <span className="font-display leading-none">
-      <span className="text-4xl text-accent-text">{first}</span>
-      <span className="text-2xl text-fg">{rest}</span>
+      <span className="text-5xl text-accent-text">{first}</span>
+      <span className="text-3xl text-fg">{rest}</span>
     </span>
   )
 }

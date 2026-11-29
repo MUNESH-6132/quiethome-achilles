@@ -45,7 +45,7 @@ describe('Card', () => {
 describe('BrandMark', () => {
   it('renders the first letter larger in accent text', () => {
     render(<BrandMark />)
-    expect(screen.getByText('A')).toHaveClass('text-accent-text', 'text-4xl')
+    expect(screen.getByText('A')).toHaveClass('text-accent-text', 'text-5xl')
   })
 })
 

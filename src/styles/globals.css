@@ -23,18 +23,18 @@
 @custom-variant theme-light ([data-theme='light'] &);
 
 :root {
-  --bg: #0D0F13;
-  --surface: #15181E;
-  --surface-raised: #1D2129;
-  --fg: #EAECEF;
-  --muted: #8E95A2;
-  --accent: #C81E2B;
+  --bg: #100F0E;
+  --surface: #181614;
+  --surface-raised: #211E1B;
+  --fg: #ECE7DF;
+  --muted: #A39C90;
+  --accent: #B3121B;
   --accent-fg: #FFFFFF;
-  --accent-text: #F25C66;
+  --accent-text: #E5484D;
   --danger: #FF5C5C;
   --focus: #4F8CFF;
-  --divider: #262B36;
-  --border-strong: #6E7789;
+  --divider: #2E2A26;
+  --border-strong: #7A7368;
 }
 
 [data-theme='light'] {

@@ -35,15 +35,17 @@ const mobileMoreLinks = [
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const label = useLabel()
   const isDark = theme === 'dark'
+  const action = isDark ? 'Switch to light mode' : 'Switch to dark mode'
   return (
-    <Button
-      variant="outline"
-      className="min-h-[44px] min-w-[44px] px-0"
-      aria-label={isDark ? label('theme.light') : label('theme.dark')}
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-    >
+    <span className="group relative inline-flex">
+      <Button
+        variant="outline"
+        className="min-h-[44px] min-w-[44px] px-0"
+        aria-label={action}
+        title={action}
+        onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      >
       {isDark ? (
         <svg
           aria-hidden="true"
@@ -68,7 +70,14 @@ function ThemeToggle() {
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       )}
-    </Button>
+      </Button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute right-0 top-full mt-2 whitespace-nowrap rounded-card border border-divider bg-surface px-2 py-1 text-xs text-fg opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+      >
+        {action}
+      </span>
+    </span>
   )
 }
 

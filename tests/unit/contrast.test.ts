@@ -57,6 +57,25 @@ function tok(map: Record<string, string>, key: string): string {
   return v
 }
 
+describe('contrast: warm dark tokens are pinned', () => {
+  const expected: Record<string, string> = {
+    bg: '#100F0E',
+    surface: '#181614',
+    'surface-raised': '#211E1B',
+    fg: '#ECE7DF',
+    muted: '#A39C90',
+    'border-strong': '#7A7368',
+    divider: '#2E2A26',
+    accent: '#B3121B',
+    'accent-fg': '#FFFFFF',
+    'accent-text': '#E5484D',
+  }
+
+  it.each(Object.entries(expected))('--%s is %s', (key, value) => {
+    expect(tok(dark, key).toLowerCase()).toBe(value.toLowerCase())
+  })
+})
+
 describe('contrast: dark tokens', () => {
   it('fg on bg >= 4.5', () => {
     expect(contrast(tok(dark, 'fg'), tok(dark, 'bg'))).toBeGreaterThanOrEqual(4.5)
