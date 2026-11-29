@@ -1,0 +1,61 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "instructions": ["docs/STATE.md"],
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "ls": "allow",
+      "ls *": "allow",
+      "cat *": "allow",
+      "head *": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "grep *": "allow",
+      "git status": "allow",
+      "git status *": "allow",
+      "git diff": "allow",
+      "git diff *": "allow",
+      "git log": "allow",
+      "git log *": "allow",
+      "npm run *": "allow",
+      "npm test": "allow",
+      "npm view *": "allow",
+      "npx tsc *": "allow",
+      "npx vitest *": "allow",
+      "bash scripts/verify.sh": "allow",
+      "supabase test db": "allow",
+      "supabase db reset": "allow",
+      "git add *": "deny",
+      "git commit *": "deny",
+      "git push *": "deny",
+      "git reset *": "deny",
+      "git clean *": "deny",
+      "git checkout *": "deny",
+      "git restore *": "ask",
+      "npm install *": "deny",
+      "npm i *": "deny",
+      "rm *": "deny",
+      "sudo *": "deny",
+      "supabase login *": "deny",
+      "supabase link *": "deny",
+      "supabase db push *": "deny"
+    },
+    "edit": {
+      "*": "allow",
+      "AGENTS.md": "deny",
+      "opencode.json": "deny",
+      "scripts/verify.sh": "deny",
+      "docs/DECISIONS.md": "deny",
+      "package.json": "ask",
+      "package-lock.json": "ask"
+    },
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow"
+    },
+    "webfetch": "ask"
+  }
+}

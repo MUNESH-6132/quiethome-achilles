@@ -27,3 +27,4 @@
 16. Do not edit `AGENTS.md`, `scripts/verify.sh` or `docs/DECISIONS.md` unless
     named.
 17. Never add a file the task did not name.
+18. Never read, print or ask for secrets. Do not open .env files. Never paste keys or tokens into chat.
