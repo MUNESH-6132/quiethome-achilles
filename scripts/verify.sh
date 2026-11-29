@@ -12,7 +12,7 @@ run() {
 scan() {
   local label="$1" pattern="$2" dir="$3" out rc
   shift 3
-  out=$(grep -rnE "$@" -e "$pattern" "$dir")
+  out=$(grep -rnIE "$@" -e "$pattern" "$dir")
   rc=$?
   if [ "$rc" -eq 0 ]; then
     printf '%s\n' "$out"

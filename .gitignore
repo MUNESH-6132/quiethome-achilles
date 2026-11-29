@@ -8,3 +8,6 @@ playwright-report
 test-results
 *.tsbuildinfo
 .kilo/
+*.mp4
+*.mov
+*.webm
