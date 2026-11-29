@@ -103,9 +103,9 @@ export function GreekLexiconModal({
               onFocus={() => setPaused(true)}
               onBlur={() => setPaused(false)}
             >
-              {[...LEXICON, ...LEXICON].map((item) => (
+              {([...LEXICON, ...LEXICON]).map((item, copyIdx) => (
                 <button
-                  key={`${item.number}-strip`}
+                  key={`${copyIdx}-${item.number}-strip`}
                   type="button"
                   onClick={() => openEntry(LEXICON.findIndex((e) => e.key === item.key))}
                   className="flex min-h-[360px] w-[280px] flex-col justify-between gap-2 rounded-card border border-border-strong bg-surface p-6 text-left cursor-dot"
