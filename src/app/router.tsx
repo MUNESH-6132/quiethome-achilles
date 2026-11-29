@@ -2,16 +2,19 @@ import { createBrowserRouter } from 'react-router'
 import { AppShell } from './AppShell'
 import { RequireAuth } from './RequireAuth'
 import { SectionPage, SettingsPage, NotFoundPage } from './SectionPage'
+import { LoginPage } from '../features/auth/LoginPage'
+import { SignupPage } from '../features/auth/SignupPage'
+import { LegalPage } from '../features/legal/LegalPage'
 
 export const routes = [
   {
     path: '/',
     element: <AppShell />,
     children: [
-      { path: 'login', element: <SectionPage titleKey="auth.signin" /> },
-      { path: 'signup', element: <SectionPage titleKey="auth.signup" /> },
-      { path: 'privacy', element: <SectionPage titleKey="settings.privacy" /> },
-      { path: 'terms', element: <SectionPage titleKey="settings.about" /> },
+      { path: 'login', element: <LoginPage /> },
+      { path: 'signup', element: <SignupPage /> },
+      { path: 'privacy', element: <LegalPage kind="privacy" /> },
+      { path: 'terms', element: <LegalPage kind="terms" /> },
       {
         element: <RequireAuth />,
         children: [
