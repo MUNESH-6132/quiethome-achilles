@@ -88,3 +88,30 @@
     animation: none;
   }
 }
+
+.cursor-dot {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='4' fill='%23ECE7DF'/%3E%3C/svg%3E") 8 8, pointer;
+}
+
+@keyframes strip-drift {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-strip-drift {
+  animation: strip-drift 40s linear infinite;
+}
+
+.animate-strip-drift.paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-strip-drift {
+    animation: none;
+  }
+}

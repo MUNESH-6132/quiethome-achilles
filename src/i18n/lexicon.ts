@@ -1,157 +1,165 @@
-import img01 from '../assets/lexicon/01-agora.jpg'
-import img02 from '../assets/lexicon/02-bibliotheke.jpg'
-import img03 from '../assets/lexicon/03-theatron.svg'
-import img04 from '../assets/lexicon/04-hypomnemata.jpg'
-import img05 from '../assets/lexicon/05-askesis.jpg'
-import img06 from '../assets/lexicon/06-kairos.jpg'
-import img07 from '../assets/lexicon/07-epistole.jpg'
-import img08 from '../assets/lexicon/08-philia.jpg'
-import img09 from '../assets/lexicon/09-chronos.jpg'
-import img10 from '../assets/lexicon/10-oikos.jpg'
+export type LexiconKey =
+  | 'home'
+  | 'books'
+  | 'screen'
+  | 'journal'
+  | 'habits'
+  | 'focus'
+  | 'letters'
+  | 'friends'
+  | 'timeline'
+  | 'settings'
 
-export type LexiconEntry = {
-  index: string
-  plain: string
-  greek: string
-  meaning: string
-  thinker: string
-  doctrine: string
-  quote: string
-  practice: string
-  note: string
-  image: string
-  imageAlt: string
+export interface LexiconEntry {
+  readonly key: LexiconKey
+  readonly number: string
+  readonly greek: string
+  readonly plain: string
+  readonly meaning: string
+  readonly inApp: string
+  readonly actions: readonly string[]
+  readonly released: boolean
 }
 
-export const greekLexicon: LexiconEntry[] = [
+export const LEXICON: readonly LexiconEntry[] = [
   {
-    index: '01',
-    plain: 'Home',
+    key: 'home',
+    number: '01',
     greek: 'Agora',
-    meaning: 'The gathering place',
-    thinker: 'Socrates',
-    doctrine: 'The examined life begins in public speech',
-    quote: 'The unexamined life is not worth living.',
-    practice: 'Say the thought aloud before you trust it.',
-    note: 'Where the day begins. The place where speech and thought meet.',
-    image: img01,
-    imageAlt: 'Agora',
+    plain: 'Home',
+    meaning: 'The open square at the heart of a Greek city, where people met, traded and talked.',
+    inApp: 'Your starting point. What you are reading, watching, writing and building gathers here.',
+    actions: [
+      'Pick up where you left off',
+      'See today\'s habits and questions',
+      'Open your latest entries',
+    ],
+    released: false,
   },
   {
-    index: '02',
-    plain: 'Books',
+    key: 'books',
+    number: '02',
     greek: 'Bibliotheke',
-    meaning: 'A place for books',
-    thinker: 'Callimachus',
-    doctrine: 'Ordered memory is a form of care',
-    quote: 'A great book is a great evil, said the poet, and then he wrote one.',
-    practice: 'Shelve one book by the question it answers.',
-    note: "A shelf of one's own. Order is a form of care.",
-    image: img02,
-    imageAlt: 'Bibliotheke',
+    plain: 'Books',
+    meaning: 'From biblion, a book, and theke, a place to keep things. A store of books.',
+    inApp: 'Your shelves. Every book you want, are reading or have finished lives here.',
+    actions: [
+      'Add books one by one or in bulk',
+      'Move them between Want, Reading and Read',
+      'Track progress and pin favorites',
+    ],
+    released: false,
   },
   {
-    index: '03',
-    plain: 'Movies and Shows',
+    key: 'screen',
+    number: '03',
     greek: 'Theatron',
-    meaning: 'A place for seeing',
-    thinker: 'Sophocles',
-    doctrine: 'Witnessed suffering teaches pity',
-    quote: 'Nothing is so painful to the human mind as a great and sudden change.',
-    practice: 'Name what the story asked you to feel.',
-    note: 'What you watched and why. Seeing shapes the soul.',
-    image: img03,
-    imageAlt: 'Theatron',
+    plain: 'Movies and Shows',
+    meaning: 'From theaomai, to watch. The seeing place of the Greek theatre.',
+    inApp: 'Your watchlist and archive for films and series.',
+    actions: [
+      'Add titles and track seasons and episodes',
+      'Move titles between Watchlist, Watching and Watched',
+      'Spin the wheel when you cannot choose',
+    ],
+    released: false,
   },
   {
-    index: '04',
-    plain: 'Journal',
+    key: 'journal',
+    number: '04',
     greek: 'Hypomnemata',
-    meaning: 'Notes to oneself',
-    thinker: 'Marcus Aurelius',
-    doctrine: 'Unvarnished dialogue with oneself',
-    quote: 'Look within. Within is the fountain of good.',
-    practice: 'Write the sentence you would not say aloud.',
-    note: 'Private notes, never published. Remember to remember.',
-    image: img04,
-    imageAlt: 'Hypomnemata',
+    plain: 'Journal',
+    meaning: 'Notes kept as reminders. A personal notebook for thinking over your own life.',
+    inApp: 'Your private writing space. Entries save as you type.',
+    actions: [
+      'Write freely, or answer three daily questions',
+      'Add a photo, a voice note or a mention',
+      'Mark any entry Private',
+    ],
+    released: false,
   },
   {
-    index: '05',
-    plain: 'Habits',
+    key: 'habits',
+    number: '05',
     greek: 'Askesis',
-    meaning: 'Training, practice',
-    thinker: 'Epictetus',
-    doctrine: 'Daily mastery of instinct',
-    quote: 'No great thing is created suddenly.',
-    practice: 'Repeat one small act until it stops needing will.',
-    note: 'Small daily acts. Excellence is a habit.',
-    image: img05,
-    imageAlt: 'Askesis',
+    plain: 'Habits',
+    meaning: 'Training or practice. The root of the word ascetic: effort repeated until it shapes you.',
+    inApp: 'Your habit tracker, for every kind of habit.',
+    actions: [
+      'Track yes or no, counted, timed, scheduled and quit habits',
+      'Hold to confirm each log',
+      'Watch streaks and a heatmap build',
+    ],
+    released: false,
   },
   {
-    index: '06',
-    plain: 'Focus',
+    key: 'focus',
+    number: '06',
     greek: 'Kairos',
-    meaning: 'The right moment',
-    thinker: 'Zeno',
-    doctrine: 'The seized moment, not the counted hour',
-    quote: 'Well begun is half done.',
-    practice: 'Give one hour its whole attention.',
-    note: 'Time given full attention. Not every hour is equal.',
-    image: img06,
-    imageAlt: 'Kairos',
+    plain: 'Focus',
+    meaning: 'The right moment, as against chronos, time measured by the clock.',
+    inApp: 'Timed sessions for deep work, reading and watching.',
+    actions: [
+      'Run a Pomodoro or a custom session',
+      'Link a session to a book or a title',
+      'Review your session history',
+    ],
+    released: false,
   },
   {
-    index: '07',
-    plain: 'Letters',
+    key: 'letters',
+    number: '07',
     greek: 'Epistole',
-    meaning: 'A message sent',
-    thinker: 'Seneca',
-    doctrine: 'Distance made intimate by words',
-    quote: 'We suffer more often in imagination than in reality.',
-    practice: 'Write to one reader, not to a crowd.',
-    note: 'Words for one reader. Distance made close.',
-    image: img07,
-    imageAlt: 'Epistole',
+    plain: 'Letters',
+    meaning: 'Something sent, a letter. The root of the word epistle.',
+    inApp: 'Words with a destination, or deliberately without one.',
+    actions: [
+      'Write unsent letters to say what you cannot say',
+      'Create a time capsule hidden until the date you choose',
+      'Later, send one letter a day to a friend',
+    ],
+    released: false,
   },
   {
-    index: '08',
-    plain: 'Friends',
+    key: 'friends',
+    number: '08',
     greek: 'Philia',
-    meaning: 'Friendship, love of friends',
-    thinker: 'Aristotle',
-    doctrine: 'Friendship as shared virtue',
-    quote: 'A friend is a second self.',
-    practice: 'Choose company that makes you better.',
-    note: 'Held lightly. Company without noise.',
-    image: img08,
-    imageAlt: 'Philia',
+    plain: 'Friends',
+    meaning: 'Friendship and affection. Aristotle gave it two full books of his Nicomachean Ethics.',
+    inApp: 'Your circle, by invitation only. Nothing is shared unless you choose.',
+    actions: [
+      'Add friends by username or invite link',
+      'Recommend a book or a film',
+      'Compare shelves',
+    ],
+    released: false,
   },
   {
-    index: '09',
-    plain: 'Timeline',
+    key: 'timeline',
+    number: '09',
     greek: 'Chronos',
-    meaning: 'Time, the years',
-    thinker: 'Heraclitus',
-    doctrine: 'The river that never repeats',
-    quote: 'No man ever steps in the same river twice.',
-    practice: 'Mark the year by what changed in you.',
-    note: 'A life in order. You cannot step twice.',
-    image: img09,
-    imageAlt: 'Chronos',
+    plain: 'Timeline',
+    meaning: 'Time as a measured line running from past to future.',
+    inApp: 'Your days and months laid out as one continuous story.',
+    actions: [
+      'Scroll through everything you did',
+      'Jump to any day or month',
+      'Open an item from the moment it happened',
+    ],
+    released: false,
   },
   {
-    index: '10',
-    plain: 'Settings',
+    key: 'settings',
+    number: '10',
     greek: 'Oikos',
-    meaning: 'The household',
-    thinker: 'Xenophon',
-    doctrine: 'The household as an ordered soul',
-    quote: 'Order is the first law of the house.',
-    practice: 'Arrange the room before you arrange the day.',
-    note: 'How the app lives with you. Order at home.',
-    image: img10,
-    imageAlt: 'Oikos',
+    plain: 'Settings',
+    meaning: 'The household. It gives us economy, household management, and ecology.',
+    inApp: 'How your home is arranged.',
+    actions: [
+      'Switch theme and label style',
+      'Set focus defaults and privacy',
+      'Export your data or delete your account',
+    ],
+    released: false,
   },
 ]

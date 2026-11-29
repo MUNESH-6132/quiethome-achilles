@@ -22,7 +22,7 @@ export function OnboardingPage() {
   const label = useLabel()
   const navigate = useNavigate()
   const { theme, setTheme } = useTheme()
-  const { labelStyle, setLabelStyle } = useLabelStyle()
+  const { labelStyle, setLabelStyle, openLexicon } = useLabelStyle()
   const auth = useAuthOptional()
 
   const [step, setStep] = useState(1)
@@ -116,6 +116,13 @@ export function OnboardingPage() {
           <div className="w-full rounded-card border border-divider bg-surface p-5">
             <p className="text-sm text-fg">{label('settings.preview')}</p>
             <p className="mt-1 text-xs text-muted">{label('nav.home')}</p>
+            <Button
+              variant="outline"
+              className="mt-3 w-auto min-h-[44px]"
+              onClick={() => openLexicon()}
+            >
+              Learn the Greek names
+            </Button>
           </div>
         </div>
       )}

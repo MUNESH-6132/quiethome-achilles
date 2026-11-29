@@ -1,11 +1,8 @@
-import { useEffect, useState } from 'react'
-import { greekLexicon } from '../i18n/lexicon'
+import { useEffect, useRef, useState } from 'react'
+import { LEXICON } from '../i18n/lexicon'
 import { useLabel } from '../i18n/useLabel'
 import { Button } from '../shared/ui/Button'
 import { PageTitle } from '../shared/ui/PageTitle'
-
-const DOT_CURSOR =
-  "cursor-[url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\"><circle cx=\"8\" cy=\"8\" r=\"4\" fill=\"currentColor\"/></svg>')_8_8,_pointer]"
 
 export function GreekLexiconModal({
   open,
@@ -17,7 +14,9 @@ export function GreekLexiconModal({
   const label = useLabel()
   const [active, setActive] = useState(0)
   const [detailOpen, setDetailOpen] = useState(false)
-  const entry = greekLexicon[active]
+  const [paused, setPaused] = useState(false)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const entry = LEXICON[active]
 
   useEffect(() => {
     if (!open) return
@@ -27,25 +26,37 @@ export function GreekLexiconModal({
         else onClose()
       }
       if (event.key === 'ArrowLeft') {
-        setActive((v) => (v - 1 + greekLexicon.length) % greekLexicon.length)
+        setActive((v) => (v - 1 + LEXICON.length) % LEXICON.length)
       }
       if (event.key === 'ArrowRight') {
-        setActive((v) => (v + 1) % greekLexicon.length)
+        setActive((v) => (v + 1) % LEXICON.length)
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, onClose, detailOpen])
 
+  function openEntry(index: number) {
+    setActive(index)
+    setDetailOpen(true)
+  }
+
+  function prev() {
+    setActive((v) => (v - 1 + LEXICON.length) % LEXICON.length)
+  }
+
+  function next() {
+    setActive((v) => (v + 1) % LEXICON.length)
+  }
+
   if (!open || !entry) return null
 
   return (
-    <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- full viewport overlay must stay a div
-      role="dialog"
+    <dialog
+      open
       aria-modal="true"
       aria-label={label('lexicon.title')}
-      className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-bg text-fg"
+      className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none flex-col overflow-y-auto bg-bg p-0 text-fg border-none"
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8">
         <div className="flex items-start justify-between gap-4">
@@ -53,42 +64,66 @@ export function GreekLexiconModal({
             <PageTitle>{label('lexicon.title')}</PageTitle>
             <p className="mt-1 text-sm text-muted">{label('lexicon.subtitle')}</p>
           </div>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" className="min-h-[44px] min-w-[44px] px-0" onClick={onClose}>
             {label('lexicon.close')}
           </Button>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-1">
-          {greekLexicon.map((item, index) => (
+        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4">
+          {LEXICON.map((item, index) => (
             <button
-              key={item.greek}
+              key={item.number}
               type="button"
-              onClick={() => setActive(index)}
+              onClick={() => openEntry(index)}
               aria-current={index === active ? 'true' : undefined}
               className={`flex min-h-[44px] flex-col justify-center px-1 py-2 text-left transition-colors ${
                 index === active ? 'text-accent-text' : 'text-muted hover:text-fg'
               }`}
             >
-              <span className="text-sm font-medium">{item.greek}</span>
-              <span className="text-xs opacity-80">{item.plain}</span>
+              <span className="text-[14px] font-medium">{item.greek}</span>
+              <span className="text-[12px] opacity-80">{item.plain}</span>
             </button>
           ))}
         </div>
 
-        <div className="mt-8 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setDetailOpen(true)}
-            aria-label={`Open ${entry.greek}`}
-            className={`flex w-72 flex-col overflow-hidden rounded-card border border-border-strong bg-bg text-left ${DOT_CURSOR}`}
+        <div className="mt-8">
+          <p className="text-xs text-muted mb-2">Browse the words behind the navigation.</p>
+          <div
+            ref={trackRef}
+            className="overflow-hidden py-8 relative"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
           >
-            <img src={entry.image} alt={entry.imageAlt} className="h-56 w-full object-cover" />
-            <div className="flex flex-col gap-1 p-4">
-              <span className="text-sm font-medium text-fg">{entry.greek}</span>
-              <span className="text-sm text-muted">{entry.plain}</span>
-              <span className="text-sm text-muted">{entry.doctrine}</span>
+            <div
+              className={`animate-strip-drift ${paused ? 'paused' : ''} flex gap-8`}
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onFocus={() => setPaused(true)}
+              onBlur={() => setPaused(false)}
+            >
+              {[...LEXICON, ...LEXICON].map((item) => (
+                <button
+                  key={`${item.number}-strip`}
+                  type="button"
+                  onClick={() => openEntry(LEXICON.findIndex((e) => e.key === item.key))}
+                  className="flex min-h-[360px] w-[280px] flex-col justify-between gap-2 rounded-card border border-border-strong bg-surface p-6 text-left cursor-dot"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                >
+                  <span className="text-[14px] text-accent-text">{item.number}</span>
+                  <span className="mt-2 text-[14px] font-medium">{item.greek}</span>
+                  <span className="mt-1 text-[12px] text-muted">{item.plain}</span>
+                </button>
+              ))}
             </div>
-          </button>
+          </div>
+          <div className="mt-4 flex items-center gap-2">
+            <Button variant="outline" onClick={() => setPaused((p) => !p)}>
+              {paused ? 'Play' : 'Pause'}
+            </Button>
+          </div>
         </div>
 
         {detailOpen && (
@@ -99,32 +134,43 @@ export function GreekLexiconModal({
               onClick={() => setDetailOpen(false)}
               className="absolute inset-0 bg-bg"
             />
-            <div className="relative grid w-full max-w-4xl gap-6 rounded-card border border-border-strong bg-bg p-6 md:grid-cols-2">
-              <figure>
-                <img
-                  src={entry.image}
-                  alt={entry.imageAlt}
-                  className="w-full rounded-card border border-divider"
-                />
-                <figcaption className="mt-2 text-sm text-muted">
-                  Plate {entry.index}. {entry.greek}, {entry.meaning.toLowerCase()}.
-                </figcaption>
-              </figure>
+            <div className="relative grid w-full max-w-4xl gap-6 rounded-card border border-border-strong bg-surface p-6 md:grid-cols-2">
               <div>
-                <h2 className="text-3xl font-medium text-fg">{entry.greek}</h2>
-                <p className="text-sm text-muted">{entry.plain}</p>
-                <p className="mt-4 text-sm text-fg">{entry.doctrine}</p>
-                <p className="mt-3 text-sm text-muted">{entry.thinker}</p>
-                <blockquote className="mt-4 border-l-2 border-accent pl-3 text-sm text-fg">
-                  {entry.quote}
-                </blockquote>
-                <p className="mt-4 text-sm text-muted">{entry.practice}</p>
-                <p className="mt-2 text-sm text-muted">{entry.note}</p>
+                <span className="text-[14px] text-accent-text">{entry.number}</span>
+                <h2 className="text-[24px] font-medium text-fg">{entry.greek}</h2>
+                <p className="mt-1 text-[14px] text-muted">{entry.plain}</p>
+                <p className="mt-4 text-[14px] text-fg">{entry.meaning}</p>
+                <p className="mt-4 text-[14px] text-fg">{entry.inApp}</p>
+                <p className="mt-4 text-[14px] font-semibold text-fg">Actions</p>
+                <ul className="mt-2 flex flex-col gap-2">
+                  {entry.actions.map((action, i) => (
+                    <li key={i} className="text-[14px] text-muted">
+                      <span className="text-accent-text">{i + 1}.</span>{' '}
+                      {action}
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  variant="outline"
+                  disabled
+                  className="mt-4 min-h-[44px]"
+                  aria-label="Opens in a later update"
+                >
+                  Open section
+                </Button>
+              </div>
+              <div className="flex flex-col justify-center gap-4">
+                <Button variant="outline" onClick={prev}>
+                  Previous
+                </Button>
+                <Button variant="outline" onClick={next}>
+                  Next
+                </Button>
               </div>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   )
 }

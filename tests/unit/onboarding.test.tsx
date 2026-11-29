@@ -2,9 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ThemeProvider } from '../../src/app/ThemeContext'
-import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
+import { LabelStyleProvider, useLabelStyle } from '../../src/app/LabelStyleContext'
 import { AuthProvider } from '../../src/app/AuthContext'
 import { OnboardingPage } from '../../src/features/onboarding/OnboardingPage'
+
+function LexiconOpenProbe() {
+  const { lexiconOpen } = useLabelStyle()
+  return <span data-testid="lexicon-open">{String(lexiconOpen)}</span>
+}
 
 function renderOnboarding() {
   const memRouter = createMemoryRouter(
@@ -17,6 +22,7 @@ function renderOnboarding() {
   return render(
     <ThemeProvider>
       <LabelStyleProvider>
+        <LexiconOpenProbe />
         <AuthProvider>
           <RouterProvider router={memRouter} />
         </AuthProvider>
@@ -62,5 +68,14 @@ describe('onboarding flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Enter Sanctuary' }))
     expect(screen.getByText('home screen')).toBeTruthy()
+  })
+
+  it('clicking Learn the Greek names triggers lexicon open state', () => {
+    renderOnboarding()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.getByTestId('lexicon-open').textContent).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Learn the Greek names' }))
+    expect(screen.getByTestId('lexicon-open').textContent).toBe('true')
   })
 })

@@ -80,25 +80,53 @@ describe('AppShell navigation', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('lexicon has no manual prev/next/inspect buttons', () => {
+  it('lexicon opens and renders all 10 index entries', () => {
     localStorage.setItem('greekLexiconSeen', '1')
     renderRouter('/settings')
     fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
-    expect(screen.queryByRole('button', { name: /^Next$/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Previous$/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Inspect$/i })).toBeNull()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    for (const name of [
+      'Agora',
+      'Bibliotheke',
+      'Theatron',
+      'Hypomnemata',
+      'Askesis',
+      'Kairos',
+      'Epistole',
+      'Philia',
+      'Chronos',
+      'Oikos',
+    ]) {
+      expect(screen.getAllByText(new RegExp(name)).length).toBeGreaterThan(0)
+    }
   })
 
-  it('lexicon index click selects an entry', () => {
+  it('clicking an index button opens the detail view with its 3 actions', () => {
     localStorage.setItem('greekLexiconSeen', '1')
     renderRouter('/settings')
     fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
     const indexBtn = screen
       .getAllByRole('button')
-      .find((b) => b.textContent?.includes('Bibliotheke'))
+      .find((b) => b.textContent?.trim() === 'BibliothekeBooks')
     expect(indexBtn).toBeTruthy()
     fireEvent.click(indexBtn!)
-    expect(indexBtn!.getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Bibliotheke' })).toBeTruthy()
+    const actions = screen.getAllByRole('listitem')
+    expect(actions.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('close button dismisses the modal', () => {
+    localStorage.setItem('greekLexiconSeen', '1')
+    renderRouter('/settings')
+    fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
+    const indexBtn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.trim() === 'BibliothekeBooks')
+    expect(indexBtn).toBeTruthy()
+    fireEvent.click(indexBtn!)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('lexicon does not auto-advance on a timer', () => {
@@ -119,26 +147,6 @@ describe('AppShell navigation', () => {
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  it('lexicon card click opens the editorial detail view', () => {
-    localStorage.setItem('greekLexiconSeen', '1')
-    renderRouter('/settings')
-    fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
-    fireEvent.click(screen.getByRole('button', { name: 'Open Agora' }))
-    expect(screen.getByText('The unexamined life is not worth living.')).toBeTruthy()
-    expect(screen.getByText('Say the thought aloud before you trust it.')).toBeTruthy()
-    expect(screen.getByText(/Plate 01/)).toBeTruthy()
-  })
-
-  it('lexicon detail backdrop collapses back to the ring', () => {
-    localStorage.setItem('greekLexiconSeen', '1')
-    renderRouter('/settings')
-    fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
-    fireEvent.click(screen.getByRole('button', { name: 'Open Agora' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close detail' }))
-    expect(screen.queryByText('The unexamined life is not worth living.')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Open Agora' })).toBeTruthy()
   })
 
   it('theme toggle exposes a visible tooltip and aria-label', () => {
