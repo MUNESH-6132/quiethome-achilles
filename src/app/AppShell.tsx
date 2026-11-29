@@ -4,6 +4,7 @@ import { BrandMark } from '../shared/ui/BrandMark'
 import { Button } from '../shared/ui/Button'
 import { useTheme } from './ThemeContext'
 import { useLabelStyle } from './LabelStyleContext'
+import { useAuthOptional } from './AuthContext'
 import { GreekLexiconModal } from './GreekLexiconModal'
 import { useLabel } from '../i18n/useLabel'
 
@@ -74,6 +75,9 @@ function ThemeToggle() {
 export function AppShell() {
   const label = useLabel()
   const { labelStyle, lexiconOpen, closeLexicon } = useLabelStyle()
+  const auth = useAuthOptional()
+  const isDemo = auth?.isDemo ?? false
+  const exitDemo = auth?.exitDemo
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
 
@@ -168,6 +172,17 @@ export function AppShell() {
           </div>
         </div>
       </header>
+
+      {isDemo && (
+        <div className="border-b border-divider bg-surface">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-8">
+            <p className="text-xs text-muted">Demo Mode: changes reset on reload</p>
+            <Button variant="outline" className="min-h-[44px]" onClick={() => exitDemo?.()}>
+              Exit Demo
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Main content */}
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 pb-24 md:px-8 md:pb-12">
