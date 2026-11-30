@@ -7,6 +7,8 @@ import { SignupPage } from '../features/auth/SignupPage'
 import { LegalPage } from '../features/legal/LegalPage'
 import { OnboardingPage } from '../features/onboarding/OnboardingPage'
 import { UpdatesPage } from '../features/settings/UpdatesPage'
+import { BooksPage } from '../features/books/BooksPage'
+import { ReviewMatchesPage } from '../features/books/ReviewMatchesPage'
 
 export const routes = [
   {
@@ -22,7 +24,8 @@ export const routes = [
         element: <RequireAuth />,
         children: [
           { index: true, element: <SectionPage titleKey="nav.home" /> },
-          { path: 'books', element: <SectionPage titleKey="nav.books" /> },
+          { path: 'books', element: <BooksPage /> },
+          { path: 'books/review', element: <ReviewMatchesPage /> },
           { path: 'movies', element: <SectionPage titleKey="nav.screen" /> },
           { path: 'journal', element: <SectionPage titleKey="nav.journal" /> },
           { path: 'habits', element: <SectionPage titleKey="nav.habits" /> },
