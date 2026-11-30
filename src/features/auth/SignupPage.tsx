@@ -7,7 +7,7 @@ import { useAuth } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 
 const inputClass =
-  'min-h-[44px] w-full rounded-card border border-divider bg-bg px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+  'h-12 w-full rounded-xl border border-divider bg-bg px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
 export function SignupPage() {
   const label = useLabel()
