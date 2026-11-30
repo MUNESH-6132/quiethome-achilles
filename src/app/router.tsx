@@ -6,6 +6,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { LegalPage } from '../features/legal/LegalPage'
 import { OnboardingPage } from '../features/onboarding/OnboardingPage'
+import { UpdatesPage } from '../features/settings/UpdatesPage'
 
 export const routes = [
   {
@@ -16,6 +17,7 @@ export const routes = [
       { path: 'signup', element: <SignupPage /> },
       { path: 'privacy', element: <LegalPage kind="privacy" /> },
       { path: 'terms', element: <LegalPage kind="terms" /> },
+      { path: 'whats-new', element: <UpdatesPage /> },
       {
         element: <RequireAuth />,
         children: [

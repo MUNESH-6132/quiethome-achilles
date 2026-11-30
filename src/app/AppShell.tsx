@@ -6,6 +6,7 @@ import { useTheme } from './ThemeContext'
 import { useLabelStyle } from './LabelStyleContext'
 import { useAuthOptional } from './AuthContext'
 import { GreekLexiconModal } from './GreekLexiconModal'
+import { WhatsNewModal } from './WhatsNewModal'
 import { useLabel } from '../i18n/useLabel'
 
 const release1NavLinks = [
@@ -266,6 +267,7 @@ export function AppShell() {
         )}
       </nav>
       <GreekLexiconModal open={lexiconOpen} onClose={closeLexicon} />
+      <WhatsNewModal />
     </div>
   )
 }

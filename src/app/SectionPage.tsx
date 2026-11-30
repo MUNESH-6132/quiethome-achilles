@@ -81,6 +81,17 @@ export function SettingsPage() {
       </Card>
       <Card>
         <h2 className="text-xl font-semibold text-fg mb-2">
+          {label('settings.whatsnew')}
+        </h2>
+        <Link
+          to="/whats-new"
+          className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-2"
+        >
+          See all updates
+        </Link>
+      </Card>
+      <Card>
+        <h2 className="text-xl font-semibold text-fg mb-2">
           {label('settings.account')}
         </h2>
         <p className="text-sm text-muted">{label('settings.planned')}</p>
