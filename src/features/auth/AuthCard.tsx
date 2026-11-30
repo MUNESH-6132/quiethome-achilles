@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BrandMark } from '../../shared/ui/BrandMark'
+import { PageTitle } from '../../shared/ui/PageTitle'
 
 export function AuthCard({
   title,
@@ -11,11 +12,11 @@ export function AuthCard({
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center rounded-3xl border border-divider bg-surface p-8">
+    <div className="max-w-[440px] w-full mx-auto p-8 rounded-card border border-border-strong bg-surface flex flex-col items-center">
       <BrandMark />
-      <h1 className="mt-4 text-center font-sans text-[40px] font-semibold leading-tight tracking-tight text-fg md:text-[56px]">
-        {title}
-      </h1>
+      <div className="mt-4 text-center">
+        <PageTitle>{title}</PageTitle>
+      </div>
       {subtitle ? <p className="mt-2 text-center text-sm text-muted">{subtitle}</p> : null}
       <div className="mt-6 w-full">{children}</div>
     </div>

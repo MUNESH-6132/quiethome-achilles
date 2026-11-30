@@ -7,7 +7,7 @@ import { useAuth } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 
 const inputClass =
-  'h-12 w-full rounded-xl border border-divider bg-bg px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+  'h-12 w-full rounded-full border border-border-strong bg-bg px-5 text-sm text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
 function Spinner() {
   return (
@@ -72,56 +72,60 @@ export function LoginPage() {
 
   return (
     <AuthCard title={label('auth.signin')} subtitle={label('app.tagline')}>
-      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        <label className="flex flex-col gap-1 text-sm text-muted">
-          {label('auth.email')}
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className={inputClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-muted">
-          {label('auth.password')}
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={inputClass}
-          />
-        </label>
-        {error ? (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
-        <Button
-          type="submit"
-          variant="primary"
-          className="w-full"
-          disabled={!ageConfirmed || busy}
-          aria-busy={busy}
-        >
-          {busy ? (
-            <>
-              <Spinner />
-              <span className="ms-2">{label('auth.signin')}</span>
-            </>
-          ) : (
-            label('auth.signin')
-          )}
-        </Button>
-        <Button variant="outline" className="w-full" onClick={onGoogle} disabled={!ageConfirmed}>
-          {label('auth.google')}
-        </Button>
-        <Button variant="outline" className="w-full" onClick={onDemo}>
-          {label('auth.demo')}
-        </Button>
+      <form className="flex flex-col" onSubmit={onSubmit}>
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1 text-sm text-muted">
+            {label('auth.email')}
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-muted">
+            {label('auth.password')}
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className={inputClass}
+            />
+          </label>
+          {error ? (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
+        </div>
+        <div className="mt-6 flex flex-col gap-4">
+          <Button
+            type="submit"
+            variant="primary"
+            className="w-full h-12"
+            disabled={!ageConfirmed || busy}
+            aria-busy={busy}
+          >
+            {busy ? (
+              <>
+                <Spinner />
+                <span className="ms-2">{label('auth.signin')}</span>
+              </>
+            ) : (
+              label('auth.signin')
+            )}
+          </Button>
+          <Button variant="outline" className="w-full h-12" onClick={onGoogle} disabled={!ageConfirmed}>
+            {label('auth.google')}
+          </Button>
+          <Button variant="outline" className="w-full h-12" onClick={onDemo}>
+            {label('auth.demo')}
+          </Button>
+        </div>
       </form>
 
       <div className="mt-6 flex flex-col gap-2 border-t border-divider pt-4 text-center text-sm text-muted">
@@ -134,12 +138,12 @@ export function LoginPage() {
           />
           {label('auth.ageGate')}
         </label>
-        <p>
-          <Link to="/signup" className="underline">
+        <p className="flex min-h-[44px] items-center justify-center">
+          <Link to="/signup" className="inline-flex min-h-[44px] items-center px-2 underline">
             {label('auth.signup')}
           </Link>
           <span aria-hidden="true"> · </span>
-          <Link to="/privacy" className="underline">
+          <Link to="/privacy" className="inline-flex min-h-[44px] items-center px-2 underline">
             {label('settings.privacy')}
           </Link>
         </p>
