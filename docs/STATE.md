@@ -1,6 +1,6 @@
 # STATE
 
-Phase: M2.
+Phase: M4.
 
 ## Done
 
@@ -10,10 +10,11 @@ Phase: M2.
 - M0.4 scaffold: configs, src/tests skeleton, CI, supabase init.
 - M0.5 specs: PRODUCT_SPEC, ARCHITECTURE, SCHEMA, DECISIONS updated.
 - M1 Design system and shell (tokens, UI primitives, AppShell, PageTitle, SegmentedControl, contrast tests, Greek Lexicon drifting strip) completely Done.
+- M3 Data core (schema, 40 pgTAP RLS tests, database types, image/audio/storage pipeline) Done.
 
 ## Next
 
-- M2 Auth, legal, and deploy (Playwright E2E, Supabase Auth integration, and Vercel staging).
+- M4 Books and Movies and Shows (shelves, progress, Open Library & TMDB Edge Functions, offline add queue).
 
 ## Open
 
