@@ -175,14 +175,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "created_at": string,"id": string,"label_style": string,"onboarding_complete": boolean,"theme": string,"updated_at": string,"user_id": string
+                    "created_at": string,"id": string,"label_style": string,"last_seen_version": string | null,"onboarding_complete": boolean,"theme": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"label_style"?: string,"onboarding_complete"?: boolean,"theme"?: string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"id"?: string,"label_style"?: string,"last_seen_version"?: string | null,"onboarding_complete"?: boolean,"theme"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"label_style"?: string,"onboarding_complete"?: boolean,"theme"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: string,"label_style"?: string,"last_seen_version"?: string | null,"onboarding_complete"?: boolean,"theme"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
