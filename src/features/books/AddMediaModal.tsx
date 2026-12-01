@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { z } from 'zod'
 import type { BookRecord, BooksRepo, NewBookInput } from './booksRepo'
+import type { NewTitleInput, TitleRecord, TitlesRepo } from '../movies/titlesRepo'
 import { enqueueItem } from '../../shared/lib/offlineQueue'
 import { getSupabaseClient } from '../../shared/supabase/client'
 import { Button } from '../../shared/ui/Button'
@@ -59,14 +60,20 @@ export function AddMediaModal({
   open,
   onClose,
   repo,
+  titlesRepo,
   userId,
   onAdded,
+  onTitleAdded,
+  kind = 'book',
 }: {
   open: boolean
   onClose: () => void
-  repo: BooksRepo
+  repo?: BooksRepo
+  titlesRepo?: TitlesRepo
   userId: string
+  kind?: 'book' | 'title'
   onAdded?: (book: BookRecord) => void
+  onTitleAdded?: (title: TitleRecord) => void
 }) {
   const [tab, setTab] = useState<Tab>('search')
   const [online, setOnline] = useState(
@@ -125,7 +132,7 @@ export function AddMediaModal({
 
       const { data, error: invokeError } = await client.functions.invoke(
         'media-search',
-        { body: { kind: 'book', query: trimmed } },
+        { body: { kind: kind === 'title' ? 'movie' : 'book', query: trimmed } },
       )
       if (cancelled) return
       if (invokeError) {
@@ -151,7 +158,7 @@ export function AddMediaModal({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [open, tab, query, online])
+  }, [open, tab, query, online, kind])
 
   if (!open) return null
 
@@ -175,45 +182,86 @@ export function AddMediaModal({
     onClose()
   }
 
-  function queueBook(input: NewBookInput) {
+  function queueMedia(input: NewBookInput | NewTitleInput) {
     enqueueItem({
       client_id: input.client_id,
       user_id: userId,
-      kind: 'book',
+      kind: kind === 'title' ? 'title' : 'book',
       title: input.title,
       creator: input.creator ?? null,
       year: input.year ?? null,
-      status: input.status ?? 'want',
+      status: input.status ?? (kind === 'title' ? 'watchlist' : 'want'),
       source: input.source ?? 'manual',
       match_state: input.match_state ?? 'none',
     })
   }
 
-  async function saveBook(input: NewBookInput) {
+  async function addMedia(input: NewBookInput | NewTitleInput) {
+    if (kind === 'title') {
+      if (!titlesRepo) throw new Error('Title library is unavailable.')
+      const added = await titlesRepo.add(input as NewTitleInput)
+      if (added) onTitleAdded?.(added)
+      return added
+    }
+
+    if (!repo) throw new Error('Book library is unavailable.')
+    const added = await repo.add(input as NewBookInput)
+    if (added) onAdded?.(added)
+    return added
+  }
+
+  async function saveMedia(input: NewBookInput | NewTitleInput) {
     setSaving(true)
     setError('')
     try {
       if (!online) {
-        queueBook(input)
+        queueMedia(input)
         setNotice(OFFLINE_NOTICE)
         setSaving(false)
         return
       }
 
-      const added = await repo.add(input)
+      const added = await addMedia(input)
       if (added === null) {
-        queueBook(input)
+        queueMedia(input)
         setNotice(OFFLINE_NOTICE)
         setSaving(false)
         return
       }
 
-      onAdded?.(added)
       closeModal()
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Could not add book.')
+      const noun = kind === 'title' ? 'title' : 'book'
+      setError(
+        saveError instanceof Error ? saveError.message : `Could not add ${noun}.`,
+      )
       setSaving(false)
     }
+  }
+
+  function importInput(item: { title: string; creator: string | null }) {
+    if (kind === 'title') {
+      return {
+        client_id: newClientId(),
+        title: item.title,
+        creator: item.creator,
+        year: null,
+        status: 'watchlist',
+        source: 'import',
+        match_state: 'pending',
+        media_type: 'movie',
+      } satisfies NewTitleInput
+    }
+
+    return {
+      client_id: newClientId(),
+      title: item.title,
+      creator: item.creator,
+      year: null,
+      status: 'want',
+      source: 'import',
+      match_state: 'pending',
+    } satisfies NewBookInput
   }
 
   async function submitManual(event: FormEvent<HTMLFormElement>) {
@@ -234,7 +282,21 @@ export function AddMediaModal({
       year = parsed
     }
 
-    await saveBook({
+    if (kind === 'title') {
+      await saveMedia({
+        client_id: newClientId(),
+        title,
+        creator: manualCreator.trim() || null,
+        year,
+        media_type: 'movie',
+        status: 'watchlist',
+        source: 'manual',
+        match_state: 'none',
+      })
+      return
+    }
+
+    await saveMedia({
       client_id: newClientId(),
       title,
       creator: manualCreator.trim() || null,
@@ -258,15 +320,7 @@ export function AddMediaModal({
 
     if (!online) {
       for (const item of items) {
-        queueBook({
-          client_id: newClientId(),
-          title: item.title,
-          creator: item.creator,
-          year: null,
-          status: 'want',
-          source: 'import',
-          match_state: 'pending',
-        })
+        queueMedia(importInput(item))
       }
       setNotice(OFFLINE_NOTICE)
       setSaving(false)
@@ -276,28 +330,12 @@ export function AddMediaModal({
     try {
       let addedCount = 0
       for (const item of items) {
-        const added = await repo.add({
-          client_id: newClientId(),
-          title: item.title,
-          creator: item.creator,
-          year: null,
-          status: 'want',
-          source: 'import',
-          match_state: 'pending',
-        })
+        const input = importInput(item)
+        const added = await addMedia(input)
         if (added === null) {
-          queueBook({
-            client_id: newClientId(),
-            title: item.title,
-            creator: item.creator,
-            year: null,
-            status: 'want',
-            source: 'import',
-            match_state: 'pending',
-          })
+          queueMedia(input)
         } else {
           addedCount += 1
-          onAdded?.(added)
         }
       }
 
@@ -307,14 +345,33 @@ export function AddMediaModal({
         setNotice(OFFLINE_NOTICE)
       }
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Could not add books.')
+      const noun = kind === 'title' ? 'titles' : 'books'
+      setError(
+        saveError instanceof Error ? saveError.message : `Could not add ${noun}.`,
+      )
     } finally {
       setSaving(false)
     }
   }
 
   async function addCandidate(candidate: Candidate) {
-    await saveBook({
+    if (kind === 'title') {
+      await saveMedia({
+        client_id: newClientId(),
+        title: candidate.title,
+        creator: candidate.creator,
+        year: candidate.year,
+        media_type: 'movie',
+        status: 'watchlist',
+        source: 'search',
+        match_state: 'confirmed',
+        external_id: candidate.external_id,
+        cover_id: candidate.cover_id,
+      })
+      return
+    }
+
+    await saveMedia({
       client_id: newClientId(),
       title: candidate.title,
       creator: candidate.creator,
@@ -331,24 +388,24 @@ export function AddMediaModal({
     <dialog
       open
       aria-modal="true"
-      aria-labelledby="add-book-title"
+      aria-labelledby="add-media-title"
       className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-bg/80 p-4"
     >
       <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-border-strong bg-surface p-6 md:p-8">
         <Button
           variant="outline"
-          aria-label="Close add book"
+          aria-label={`Close add ${kind === 'title' ? 'title' : 'book'}`}
           className="absolute right-3 top-3 min-h-[44px] min-w-[44px] px-0"
           onClick={closeModal}
         >
           <span aria-hidden="true">X</span>
         </Button>
 
-        <h2 id="add-book-title" className="pr-10 text-2xl font-semibold text-fg">
-          Add Book
+        <h2 id="add-media-title" className="pr-10 text-2xl font-semibold text-fg">
+          {kind === 'title' ? 'Add Title' : 'Add Book'}
         </h2>
 
-        <div role="tablist" aria-label="Add book method" className="mt-5 flex gap-1 overflow-x-auto">
+        <div role="tablist" aria-label="Add media method" className="mt-5 flex gap-1 overflow-x-auto">
           {tabs.map((item) => (
             <button
               key={item.value}
@@ -389,7 +446,7 @@ export function AddMediaModal({
         {tab === 'search' ? (
           <div role="tabpanel" className="mt-5 flex flex-col gap-4">
             <label htmlFor="book-search" className="text-sm font-medium text-fg">
-              Search books
+              {kind === 'title' ? 'Search movies and shows' : 'Search books'}
             </label>
             <input
               id="book-search"
@@ -405,7 +462,7 @@ export function AddMediaModal({
                   setSearchError('')
                 }
               }}
-              placeholder="Title or author"
+              placeholder={kind === 'title' ? 'Title or creator' : 'Title or author'}
               className="min-h-[44px] w-full rounded-card border border-border-strong bg-surface-raised px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             />
             {searching ? <p className="text-sm text-muted">Searching</p> : null}
@@ -452,7 +509,7 @@ export function AddMediaModal({
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="manual-creator" className="text-sm font-medium text-fg">
-                Author
+                {kind === 'title' ? 'Director / Creator' : 'Author'}
               </label>
               <input
                 id="manual-creator"
@@ -474,7 +531,7 @@ export function AddMediaModal({
               />
             </div>
             <Button type="submit" disabled={saving} className="self-start">
-              Add book
+              {kind === 'title' ? 'Add title' : 'Add book'}
             </Button>
           </form>
         ) : null}
@@ -493,7 +550,7 @@ export function AddMediaModal({
               className="w-full rounded-card border border-border-strong bg-surface-raised p-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
             <Button type="submit" disabled={saving} className="self-start">
-              Add books
+              {kind === 'title' ? 'Add titles' : 'Add books'}
             </Button>
           </form>
         ) : null}

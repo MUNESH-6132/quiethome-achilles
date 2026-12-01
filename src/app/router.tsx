@@ -9,6 +9,7 @@ import { OnboardingPage } from '../features/onboarding/OnboardingPage'
 import { UpdatesPage } from '../features/settings/UpdatesPage'
 import { BooksPage } from '../features/books/BooksPage'
 import { ReviewMatchesPage } from '../features/books/ReviewMatchesPage'
+import { MoviesPage } from '../features/movies/MoviesPage'
 
 export const routes = [
   {
@@ -26,7 +27,7 @@ export const routes = [
           { index: true, element: <SectionPage titleKey="nav.home" /> },
           { path: 'books', element: <BooksPage /> },
           { path: 'books/review', element: <ReviewMatchesPage /> },
-          { path: 'movies', element: <SectionPage titleKey="nav.screen" /> },
+          { path: 'movies', element: <MoviesPage /> },
           { path: 'journal', element: <SectionPage titleKey="nav.journal" /> },
           { path: 'habits', element: <SectionPage titleKey="nav.habits" /> },
           { path: 'focus', element: <SectionPage titleKey="nav.focus" /> },
