@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ThemeProvider } from '../../src/app/ThemeContext'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
@@ -17,22 +17,34 @@ function renderRouter(initialEntry = '/') {
 }
 
 describe('AppShell navigation', () => {
-  it('renders Release 1 nav links', () => {
+  it('renders the five primary links in desktop and mobile navigation', () => {
     renderRouter('/')
-    expect(screen.getAllByRole('link', { name: /Home|Agora/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Books|Bibliotheke/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Movies|Theatron/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Journal|Hypomnemata/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Habits|Askesis/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Focus|Kairos/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Letters|Epistole/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Settings|Oikos/i }).length).toBeGreaterThan(0)
+    const expectedLinks = [
+      /Home|Agora/i,
+      /Books|Bibliotheke/i,
+      /Movies|Theatron/i,
+      /Habits|Askesis/i,
+      /Journal|Hypomnemata/i,
+    ]
+    for (const navName of ['Main navigation', 'Bottom navigation']) {
+      const nav = within(screen.getByRole('navigation', { name: navName }))
+      expect(nav.getAllByRole('link')).toHaveLength(5)
+      for (const name of expectedLinks) {
+        expect(nav.getByRole('link', { name })).toBeTruthy()
+      }
+      expect(nav.queryByRole('link', { name: /Focus|Kairos/i })).toBeNull()
+      expect(nav.queryByRole('link', { name: /Letters|Epistole/i })).toBeNull()
+    }
   })
 
-  it('Friends and Timeline links are absent', () => {
-    renderRouter('/')
-    expect(screen.queryByRole('link', { name: /Friends|Philia/i })).toBeNull()
-    expect(screen.queryByRole('link', { name: /Timeline|Chronos/i })).toBeNull()
+  it('opens the Profile menu and navigates to Settings', () => {
+    const { memRouter } = renderRouter('/')
+    const profileButton = screen.getAllByRole('button', { name: 'Profile' })[0]!
+    expect(profileButton.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(profileButton)
+    expect(profileButton.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+    expect(memRouter.state.location.pathname).toBe('/settings')
   })
 
   it('Theme toggle updates data-theme on documentElement', () => {

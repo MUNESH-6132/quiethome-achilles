@@ -13,25 +13,8 @@ const release1NavLinks = [
   { to: '/', label: 'nav.home' as const, end: true },
   { to: '/books', label: 'nav.books' as const },
   { to: '/movies', label: 'nav.screen' as const },
-  { to: '/journal', label: 'nav.journal' as const },
   { to: '/habits', label: 'nav.habits' as const },
-  { to: '/focus', label: 'nav.focus' as const },
-  { to: '/letters', label: 'nav.letters' as const },
-  { to: '/settings', label: 'nav.settings' as const },
-]
-
-const mobileBottomLinks = [
-  { to: '/', label: 'nav.home' as const, end: true },
-  { to: '/books', label: 'nav.books' as const },
   { to: '/journal', label: 'nav.journal' as const },
-  { to: '/habits', label: 'nav.habits' as const },
-  { to: '/focus', label: 'nav.focus' as const },
-]
-
-const mobileMoreLinks = [
-  { to: '/movies', label: 'nav.screen' as const },
-  { to: '/letters', label: 'nav.letters' as const },
-  { to: '/settings', label: 'nav.settings' as const },
 ]
 
 function ThemeToggle() {
@@ -82,6 +65,52 @@ function ThemeToggle() {
   )
 }
 
+function ProfileMenu() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label="Profile"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border-strong bg-transparent text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="h-5 w-5"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 21a7 7 0 0 1 14 0" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-20 mt-2 min-w-40 rounded-card border border-border-strong bg-surface p-1">
+          <Link
+            to="/settings"
+            onClick={() => setOpen(false)}
+            className="flex min-h-[44px] items-center rounded px-3 text-sm text-fg hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            Settings
+          </Link>
+          <Link
+            to="/whats-new"
+            onClick={() => setOpen(false)}
+            className="flex min-h-[44px] items-center rounded px-3 text-sm text-fg hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            What's New
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AppShell() {
   const label = useLabel()
   const { labelStyle, lexiconOpen, closeLexicon } = useLabelStyle()
@@ -89,7 +118,6 @@ export function AppShell() {
   const isDemo = auth?.isDemo ?? false
   const exitDemo = auth?.exitDemo
   const navigate = useNavigate()
-  const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
 
   // Sliding indicator for desktop nav
@@ -137,7 +165,7 @@ export function AppShell() {
           <BrandMark />
         </Link>
         <div className="relative flex flex-1 flex-col">
-          <nav ref={navRef} aria-label="Main navigation" className="flex items-center gap-1">
+          <nav ref={navRef} aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
             {release1NavLinks.map(({ to, label: key, end }, i) => (
               <NavLink
                 key={to}
@@ -168,6 +196,7 @@ export function AppShell() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          <ProfileMenu />
         </div>
       </div>
       </header>
@@ -180,6 +209,7 @@ export function AppShell() {
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <ProfileMenu />
           </div>
         </div>
       </header>
@@ -208,7 +238,7 @@ export function AppShell() {
         className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-divider bg-surface"
       >
         <div className="flex items-center">
-          {mobileBottomLinks.map(({ to, label: key, end }) => (
+          {release1NavLinks.map(({ to, label: key, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -237,34 +267,7 @@ export function AppShell() {
               )}
             </NavLink>
           ))}
-          <button
-            type="button"
-            aria-expanded={moreOpen}
-            onClick={() => setMoreOpen((o) => !o)}
-            className="flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            {label('nav.more')}
-          </button>
         </div>
-
-        {moreOpen && (
-          <div className="bg-surface border-t border-divider bg-surface">
-            {mobileMoreLinks.map(({ to, label: key }) => (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={() => setMoreOpen(false)}
-                className={({ isActive }) =>
-                  `min-h-[44px] flex items-center px-5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                    isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
-                  }`
-                }
-              >
-                {label(key)}
-              </NavLink>
-            ))}
-          </div>
-        )}
       </nav>
       <GreekLexiconModal open={lexiconOpen} onClose={closeLexicon} />
       <WhatsNewModal />
