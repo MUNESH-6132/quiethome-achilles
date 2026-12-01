@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"habits": {
                   Row: {
-                    "color": string | null,"created_at": string,"id": string,"name": string,"type": string | null,"user_id": string
+                    "color": string | null,"created_at": string,"frequency_days": Json | null,"id": string,"name": string,"quit_started_at": string | null,"target_value": number | null,"type": string | null,"unit": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "color"?: string | null,"created_at"?: string,"id"?: string,"name": string,"type"?: string | null,"user_id": string
+                    "color"?: string | null,"created_at"?: string,"frequency_days"?: Json | null,"id"?: string,"name": string,"quit_started_at"?: string | null,"target_value"?: number | null,"type"?: string | null,"unit"?: string | null,"user_id": string
                   }
                   Update: {
-                    "color"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"type"?: string | null,"user_id"?: string
+                    "color"?: string | null,"created_at"?: string,"frequency_days"?: Json | null,"id"?: string,"name"?: string,"quit_started_at"?: string | null,"target_value"?: number | null,"type"?: string | null,"unit"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
