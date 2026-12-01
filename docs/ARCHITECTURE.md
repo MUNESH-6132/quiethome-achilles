@@ -1,38 +1,25 @@
 # ARCHITECTURE
 
 ## Stack
-
-- React 19.
-- Vite 8.
-- TypeScript 7, strict.
-- Tailwind 4 with design tokens only.
-- TanStack Query 5 for server state.
-- Zod 4 at every boundary (API responses, imports, URL params).
-- React Router 8.
+- React 19.3.1, Vite 8.4.0, TypeScript 7.0.2 strict.
+- Tailwind 4.3.5 via @theme inline CSS variables and data-theme.
+- React Router 8.5.3, TanStack Query 5.108.4, Zod 4.6.7 at every boundary.
+- Supabase JS 2.119.2, Supabase CLI 3.4.0, Vitest 5.1.2, Playwright 1.65.1, oxlint 1.95.0.
+- Deploy on Vercel; errors to Sentry (session replay off or masked, payloads scrubbed); page level SimpleAnalytics at 0.8.
 
 ## Modules
+- src/app: routing, providers, AppShell.
+- src/shared/ui: single reusable component inventory (BrandMark, PageTitle, Button, SegmentedControl, Card, TextInput, StateView, MediaShelfCard, ProgressBar, HoldButton, ModalDialog, OfflineQueueBanner).
+- src/shared/lib: Zod schemas, env parser, offline queue, formatters.
+- src/shared/supabase: typed client and generated database types.
+- src/features: auth, onboarding, legal, home, books, movies, habits, journal, settings, updates.
+- src/i18n: plain.ts, greek.ts, useLabel, lexicon.ts.
 
-- `src/app`: routing, providers, shell.
-- `src/features`: one folder per product area (books, movies_shows, habits,
-  focus, journal, letters, settings).
-- `src/shared/ui`: token-based presentational components.
-- `src/shared/lib`: pure helpers, Zod schemas, formatters.
-- `src/shared/supabase`: typed client and generated database types.
-- `src/i18n`: `plain.ts` key shape, `greek.ts` labels, `useLabel`.
+## Data Flow and Offline Add
+- Server first via TanStack Query; activities table feeds Home and later Timeline.
+- localStorage holds only theme, labelStyle, introSeen, versioned journal drafts, and offline add queue (keyed by user_id and client_id).
+- Demo mode lives strictly in React memory; never writes to localStorage or Supabase.
+- Books and titles offline add queue syncs on reconnect via client_id upsert; Review matches offers up to 3 candidates from Edge Function (concurrency 2, backoff, 24h cache) and never auto confirms.
 
-## Spine
-
-- Server first: queries go to Supabase through TanStack Query; the cache is the
-  source of truth for rendered state.
-- The `activity` table is the single spine. It feeds Home and Timeline.
-- `localStorage` holds only: `theme`, `labelStyle`, `introSeen`, and versioned
-  journal drafts. Nothing else is cached client side.
-
-## Edge and Media
-
-- TMDB and Open Library are called only from `supabase/functions`, using server
-  keys. The browser never sees those keys.
-- Photos are resized to 1600px WebP.
-- Voice notes are capped at 3 minutes.
-- Media is served through private signed URLs.
-- Per-user storage quota is 25MB.
+## Edge Functions and Secrets
+- TMDB_API_KEY and SUPABASE_SERVICE_ROLE_KEY stay in Supabase Edge Functions and ~/.config/achilles; never in client bundle or repo.
