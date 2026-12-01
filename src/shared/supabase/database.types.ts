@@ -85,6 +85,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"focus_sessions": {
+                  Row: {
+                    "actual_duration_seconds": number,"book_id": string | null,"completed": boolean,"created_at": string,"duration_seconds": number,"id": string,"notes": string | null,"title_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actual_duration_seconds"?: number,"book_id"?: string | null,"completed"?: boolean,"created_at"?: string,"duration_seconds": number,"id"?: string,"notes"?: string | null,"title_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "actual_duration_seconds"?: number,"book_id"?: string | null,"completed"?: boolean,"created_at"?: string,"duration_seconds"?: number,"id"?: string,"notes"?: string | null,"title_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "focus_sessions_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "focus_sessions_title_id_fkey"
+      columns: ["title_id"]
+isOneToOne: false
+      referencedRelation: "titles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"habit_logs": {
                   Row: {
                     "completed": boolean,"created_at": string,"date": string,"habit_id": string,"id": string,"user_id": string
