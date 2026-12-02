@@ -5,21 +5,12 @@ import { createBooksRepo } from './booksRepo'
 import { BookCover, BookDetailModal } from './BookDetailModal'
 import type { BookUpdate } from './BookDetailModal'
 import { AddMediaModal } from './AddMediaModal'
+import type { ReactNode } from 'react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 import { Button } from '../../shared/ui/Button'
 import { PageTitle } from '../../shared/ui/PageTitle'
-import { SegmentedControl } from '../../shared/ui/SegmentedControl'
 import { StateView } from '../../shared/ui/StateView'
-
-type Filter = 'all' | 'reading' | 'want' | 'finished'
-
-const filterOptions: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'reading', label: 'Reading' },
-  { value: 'want', label: 'Want to Read' },
-  { value: 'finished', label: 'Finished' },
-]
 
 export function useBooksRepo(repoOverride?: BooksRepo) {
   const auth = useAuthOptional()
@@ -32,96 +23,63 @@ export function useBooksRepo(repoOverride?: BooksRepo) {
   return { repo, userId }
 }
 
-function BookCard({
+function BookSummary({
   book,
   progress,
   pinned,
   onOpen,
+  children,
 }: {
   book: BookRecord
   progress: number
   pinned: boolean
   onOpen: () => void
+  children?: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-h-[44px] w-full items-start gap-4 rounded-card border border-divider bg-surface p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-    >
-      <BookCover
-        title={book.title}
-        coverId={book.cover_id}
-        className="h-28 w-20 shrink-0"
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="font-medium text-fg">{book.title}</span>
-        <span className="text-sm text-muted">
-          {book.creator ?? 'Unknown creator'}
-          {book.year != null ? `, ${book.year}` : ''}
-        </span>
-        {pinned ? (
-          <span className="text-xs uppercase tracking-[0.12em] text-accent-text">
-            Pinned
+    <article className="flex flex-col gap-4 rounded-card border border-divider bg-surface p-4">
+      <div className="flex min-w-0 items-start gap-4">
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`View ${book.title}`}
+          className="shrink-0 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          <BookCover title={book.title} coverId={book.cover_id} className="h-28 w-20" />
+        </button>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex min-h-[44px] min-w-0 flex-1 flex-col items-start gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          <span className="font-medium text-fg">{book.title}</span>
+          <span className="text-sm text-muted">
+            {book.creator ?? 'Unknown creator'}
+            {book.year != null ? `, ${book.year}` : ''}
           </span>
-        ) : null}
-        {book.status === 'reading' ? (
-          <>
-            <progress
-              aria-label={`${book.title} reading progress`}
-              value={progress}
-              max={100}
-              className="mt-2 h-2 w-full accent-accent"
-            />
-            <span className="text-xs text-muted">{progress}% read</span>
-            <span className="text-xs font-medium text-accent-text">Open Reader</span>
-          </>
-        ) : null}
-        {book.status === 'finished' ? (
-          <span className="text-xs text-muted">Finished</span>
-        ) : null}
-      </span>
-    </button>
-  )
-}
-
-function BookShelf({
-  title,
-  books,
-  progressById,
-  pinnedById,
-  onOpen,
-}: {
-  title: string
-  books: BookRecord[]
-  progressById: Record<string, number>
-  pinnedById: Record<string, boolean>
-  onOpen: (book: BookRecord) => void
-}) {
-  const headingId = `shelf-${title.toLowerCase().replace(/\s+/g, '-')}`
-
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-xl font-semibold text-fg">
-        {title}
-      </h2>
-      {books.length === 0 ? (
-        <p className="text-sm text-muted">No books on this shelf.</p>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {books.map((book) => (
-            <li key={book.id}>
-              <BookCard
-                book={book}
-                progress={progressById[book.id] ?? (book.status === 'finished' ? 100 : 0)}
-                pinned={pinnedById[book.id] ?? false}
-                onOpen={() => onOpen(book)}
+          {pinned ? (
+            <span className="text-xs uppercase tracking-[0.12em] text-accent-text">
+              Pinned
+            </span>
+          ) : null}
+          {book.status === 'reading' ? (
+            <>
+              <progress
+                aria-label={`${book.title} reading progress`}
+                value={progress}
+                max={100}
+                className="mt-2 h-2 w-full accent-accent"
               />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+              <span className="text-xs text-muted">{progress}% read</span>
+            </>
+          ) : null}
+          {book.status === 'finished' ? (
+            <span className="text-xs text-muted">Read</span>
+          ) : null}
+        </button>
+      </div>
+      {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
+    </article>
   )
 }
 
@@ -130,13 +88,14 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
   const { repo, userId } = useBooksRepo(repoOverride)
   const [books, setBooks] = useState<BookRecord[] | null>(null)
   const [state, setState] = useState<'loading' | 'populated' | 'error'>('loading')
-  const [filter, setFilter] = useState<Filter>('all')
   const [selected, setSelected] = useState<BookRecord | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [progressById, setProgressById] = useState<Record<string, number>>({})
   const [pinnedById, setPinnedById] = useState<Record<string, boolean>>({})
   const [notesById, setNotesById] = useState<Record<string, string>>({})
+  const [statusMessage, setStatusMessage] = useState('')
+  const [updatingBookId, setUpdatingBookId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -179,9 +138,27 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
     setState('populated')
   }
 
-  const showReading = filter === 'all' || filter === 'reading'
-  const showWant = filter === 'all' || filter === 'want'
-  const showFinished = filter === 'all' || filter === 'finished'
+  async function changeStatus(book: BookRecord, status: BookRecord['status']) {
+    if (!repo.updateBook) {
+      setStatusMessage('Could not update book.')
+      return
+    }
+
+    setUpdatingBookId(book.id)
+    setStatusMessage('')
+    try {
+      const updated = await repo.updateBook(book.id, { status })
+      if (!updated) throw new Error('Book update returned no record.')
+      setBooks((previous) =>
+        previous ? previous.map((item) => (item.id === book.id ? updated : item)) : previous,
+      )
+      setStatusMessage('Book updated.')
+    } catch (error) {
+      setStatusMessage(error instanceof Error ? error.message : 'Could not update book.')
+    } finally {
+      setUpdatingBookId(null)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -194,9 +171,21 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
           >
             Review matches
           </Link>
-          <Button onClick={() => setAddOpen(true)}>+ Add Book</Button>
+          <Button
+            variant="accent"
+            className="min-h-[44px]"
+            onClick={() => setAddOpen(true)}
+          >
+            + Add book
+          </Button>
         </div>
       </div>
+
+      {statusMessage ? (
+        <p aria-live="polite" className="text-sm text-muted">
+          {statusMessage}
+        </p>
+      ) : null}
 
       {state === 'loading' ? <StateView state="loading" /> : null}
 
@@ -213,56 +202,131 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
       {state === 'populated' && allBooks.length === 0 ? (
         <div className="rounded-card border border-divider bg-surface p-8">
           <h2 className="text-xl font-semibold text-fg">
-            Your Archival Codex is Vacant
+            Start your reading list
           </h2>
           <p className="mt-2 max-w-prose text-sm text-muted">
-            Begin with one title. The shelf will keep what you give your attention.
+            Add a book you are reading, planning to read, or have read.
           </p>
-          <Button className="mt-4" onClick={() => setAddOpen(true)}>
-            Add a book
+          <Button
+            variant="outline"
+            className="mt-4 min-h-[44px]"
+            onClick={() => setAddOpen(true)}
+          >
+            Add book
           </Button>
         </div>
       ) : null}
 
       {state === 'populated' && allBooks.length > 0 ? (
         <>
-          <div className="overflow-x-auto pb-1">
-            <SegmentedControl
-              aria-label="Filter books"
-              options={filterOptions}
-              value={filter}
-              onChange={setFilter}
-            />
-          </div>
-
           <div className="flex flex-col gap-8">
-            {showReading ? (
-              <BookShelf
-                title="Currently Reading"
-                books={reading}
-                progressById={progressById}
-                pinnedById={pinnedById}
-                onOpen={setSelected}
-              />
-            ) : null}
-            {showWant ? (
-              <BookShelf
-                title="Want to Read"
-                books={want}
-                progressById={progressById}
-                pinnedById={pinnedById}
-                onOpen={setSelected}
-              />
-            ) : null}
-            {showFinished ? (
-              <BookShelf
-                title="Finished"
-                books={finished}
-                progressById={progressById}
-                pinnedById={pinnedById}
-                onOpen={setSelected}
-              />
-            ) : null}
+            <section aria-labelledby="reading-now-heading" className="flex flex-col gap-3">
+              <h2 id="reading-now-heading" className="text-xl font-semibold text-fg">
+                Reading now
+              </h2>
+              {reading.length === 0 ? (
+                <p className="text-sm text-muted">No books being read right now.</p>
+              ) : (
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {reading.map((book) => (
+                    <li key={book.id}>
+                      <BookSummary
+                        book={book}
+                        progress={progressById[book.id] ?? 0}
+                        pinned={pinnedById[book.id] ?? false}
+                        onOpen={() => setSelected(book)}
+                      >
+                        <Button
+                          variant="outline"
+                          className="min-h-[44px]"
+                          disabled={updatingBookId === book.id}
+                          onClick={() => void changeStatus(book, 'finished')}
+                        >
+                          Move to Read
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="min-h-[44px]"
+                          disabled={updatingBookId === book.id}
+                          onClick={() => void changeStatus(book, 'want')}
+                        >
+                          Reading list
+                        </Button>
+                      </BookSummary>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section aria-labelledby="reading-list-heading" className="flex flex-col gap-3">
+              <h2 id="reading-list-heading" className="text-xl font-semibold text-fg">
+                Reading list
+              </h2>
+              {want.length === 0 ? (
+                <p className="text-sm text-muted">No books in your reading list.</p>
+              ) : (
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {want.map((book) => (
+                    <li key={book.id}>
+                      <BookSummary
+                        book={book}
+                        progress={progressById[book.id] ?? 0}
+                        pinned={pinnedById[book.id] ?? false}
+                        onOpen={() => setSelected(book)}
+                      >
+                        <Button
+                          variant="outline"
+                          className="min-h-[44px]"
+                          disabled={updatingBookId === book.id}
+                          onClick={() => void changeStatus(book, 'reading')}
+                        >
+                          Start reading
+                        </Button>
+                      </BookSummary>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section aria-labelledby="read-heading" className="flex flex-col gap-3">
+              <h2 id="read-heading" className="text-xl font-semibold text-fg">
+                Read
+              </h2>
+              {finished.length === 0 ? (
+                <p className="text-sm text-muted">No books read yet.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {finished.map((book) => (
+                    <li
+                      key={book.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-divider bg-surface p-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelected(book)}
+                        className="flex min-h-[44px] min-w-0 flex-col items-start justify-center text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      >
+                        <span className="font-medium text-fg">{book.title}</span>
+                        <span className="text-xs text-muted">
+                          {book.creator ?? 'Unknown creator'}
+                          {book.year != null ? `, ${book.year}` : ''}
+                        </span>
+                      </button>
+                      <Button
+                        variant="outline"
+                        className="min-h-[44px]"
+                        disabled={updatingBookId === book.id}
+                        onClick={() => void changeStatus(book, 'reading')}
+                      >
+                        Re-read
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
         </>
       ) : null}

@@ -49,9 +49,17 @@ const books: BookRecord[] = [
 ]
 
 function makeRepo(rows: BookRecord[]): BooksRepo {
+  let current = rows.map((book) => ({ ...book }))
   return {
-    list: async () => rows,
+    list: async () => current,
     add: async () => null,
+    updateBook: vi.fn(async (id: string, updates: Partial<BookRecord>) => {
+      const book = current.find((item) => item.id === id)
+      if (!book) return null
+      const updated = { ...book, ...updates }
+      current = current.map((item) => (item.id === id ? updated : item))
+      return updated
+    }),
     remove: async () => {},
   }
 }
@@ -71,32 +79,34 @@ describe('BooksPage', () => {
     localStorage.clear()
   })
 
-  it('renders the three reading shelves', async () => {
+  it('renders the three reading sections and their status actions', async () => {
     renderBooksPage(makeRepo(books))
 
-    expect(await screen.findByRole('heading', { name: 'Currently Reading' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Want to Read' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Finished' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Reading now' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Reading list' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Read' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Move to Read' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reading list' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Start reading' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Re-read' })).toBeTruthy()
   })
 
-  it('switches shelves when a filter pill is selected', async () => {
-    renderBooksPage(makeRepo(books))
-    await screen.findByRole('heading', { name: 'Currently Reading' })
+  it('moves a reading book to Read', async () => {
+    const repo = makeRepo(books)
+    renderBooksPage(repo)
+    await screen.findByRole('heading', { name: 'Reading now' })
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Reading' }))
-    expect(screen.getByRole('heading', { name: 'Currently Reading' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Want to Read' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Read' }))
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Finished' }))
-    expect(screen.getByRole('heading', { name: 'Finished' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Currently Reading' })).toBeNull()
+    expect(await screen.findByText('Book updated.')).toBeTruthy()
+    expect(repo.updateBook).toHaveBeenCalledWith('book-reading', { status: 'finished' })
   })
 
   it('shows the empty state and opens the add modal from its CTA', async () => {
     renderBooksPage(makeRepo([]))
 
-    expect(await screen.findByText('Your Archival Codex is Vacant')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Add a book' }))
+    expect(await screen.findByText('Start your reading list')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add book' }))
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })

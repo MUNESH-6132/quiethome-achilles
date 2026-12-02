@@ -99,42 +99,48 @@ describe('MoviesPage', () => {
     localStorage.clear()
   })
 
-  it('renders the watching, watchlist, and watched shelves', async () => {
+  it('renders the three tabs and splits the watchlist into movies and series', async () => {
     renderMoviesPage(makeRepo(titles).repo)
 
-    expect(
-      await screen.findByRole('heading', { name: 'Currently Watching' }),
-    ).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Watchlist' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Watched' })).toBeTruthy()
-    expect(screen.getByText('S2 E3')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Movies' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Series' })).toBeTruthy()
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    expect(screen.getByRole('radio', { name: 'Watchlist' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Watched' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'All' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mark watched' })).toBeTruthy()
+    expect(screen.getByText('The Seventh Seal')).toBeTruthy()
+    expect(screen.queryByText('The Bear')).toBeNull()
   })
 
-  it('switches shelves when a filter pill is selected', async () => {
+  it('shows watched titles together and all titles in their tabs', async () => {
     renderMoviesPage(makeRepo(titles).repo)
-    await screen.findByRole('heading', { name: 'Currently Watching' })
+    await screen.findByRole('heading', { name: 'Movies' })
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Watchlist' }))
-    expect(screen.getByRole('heading', { name: 'Watchlist' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Currently Watching' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Watched' }))
+    expect(screen.getByRole('heading', { name: 'Watched' })).toBeTruthy()
+    expect(screen.getByText('Letters from a Stoic')).toBeTruthy()
+    expect(screen.queryByText('The Seventh Seal')).toBeNull()
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Watching' }))
-    expect(screen.getByRole('heading', { name: 'Currently Watching' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Watchlist' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
+    expect(screen.getByRole('heading', { name: 'All' })).toBeTruthy()
+    expect(screen.getByText('The Bear')).toBeTruthy()
+    expect(screen.getByText('The Seventh Seal')).toBeTruthy()
   })
 
   it('shows the empty state and opens the add modal from its CTA', async () => {
     renderMoviesPage(makeRepo([]).repo)
 
-    expect(await screen.findByText('Your Visual Archive is Vacant')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Add a title' }))
+    expect(await screen.findByText('Start your watchlist')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add title' }))
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
   it('updates title state through the detail modal status switcher', async () => {
     const { repo, updateTitle } = makeRepo(titles)
     renderMoviesPage(repo)
-    await screen.findByRole('heading', { name: 'Currently Watching' })
+    await screen.findByRole('heading', { name: 'Movies' })
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
 
     fireEvent.click(screen.getByRole('button', { name: /The Bear/ }))
 

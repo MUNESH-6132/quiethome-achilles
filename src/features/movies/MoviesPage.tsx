@@ -3,6 +3,7 @@ import type { TitleRecord, TitlesRepo } from './titlesRepo'
 import { createTitlesRepo } from './titlesRepo'
 import { TitleDetailModal } from './TitleDetailModal'
 import { AddMediaModal } from '../books/AddMediaModal'
+import type { ReactNode } from 'react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 import { Button } from '../../shared/ui/Button'
@@ -10,13 +11,12 @@ import { PageTitle } from '../../shared/ui/PageTitle'
 import { SegmentedControl } from '../../shared/ui/SegmentedControl'
 import { StateView } from '../../shared/ui/StateView'
 
-type Filter = 'all' | 'watchlist' | 'watching' | 'watched'
+type Tab = 'watchlist' | 'watched' | 'all'
 
-const filterOptions: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
+const tabOptions: { value: Tab; label: string }[] = [
   { value: 'watchlist', label: 'Watchlist' },
-  { value: 'watching', label: 'Watching' },
   { value: 'watched', label: 'Watched' },
+  { value: 'all', label: 'All' },
 ]
 
 export function useTitlesRepo(repoOverride?: TitlesRepo) {
@@ -33,39 +33,45 @@ export function useTitlesRepo(repoOverride?: TitlesRepo) {
 function TitleCard({
   title,
   onOpen,
+  children,
 }: {
   title: TitleRecord
   onOpen: () => void
+  children?: ReactNode
 }) {
   const isShow = title.media_type === 'tv'
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-h-[44px] w-full flex-col items-start gap-2 rounded-card border border-divider bg-surface p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-    >
-      <span className="font-medium text-fg">{title.title}</span>
-      <span className="text-sm text-muted">
-        {title.creator ?? 'Unknown creator'}
-        {title.year != null ? `, ${title.year}` : ''}
-      </span>
-      {isShow ? (
-        <span className="inline-flex items-center rounded-full border border-divider px-2 py-1 text-xs text-muted">
-          S{title.season} E{title.episode}
+    <article className="flex flex-col gap-3 rounded-card border border-divider bg-surface p-4">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`View ${title.title}`}
+        className="flex min-h-[44px] flex-col items-start gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        <span className="font-medium text-fg">{title.title}</span>
+        <span className="text-sm text-muted">
+          {title.creator ?? 'Unknown creator'}
+          {title.year != null ? `, ${title.year}` : ''}
         </span>
-      ) : null}
-      {title.status === 'watching' ? (
-        <span className="text-xs text-muted">
-          {isShow
-            ? `Progress: Season ${title.season}, Episode ${title.episode}`
-            : 'In progress'}
-        </span>
-      ) : null}
-      {title.status === 'watched' ? (
-        <span className="text-xs text-muted">Watched</span>
-      ) : null}
-    </button>
+        {isShow ? (
+          <span className="inline-flex items-center rounded-full border border-divider px-2 py-1 text-xs text-muted">
+            S{title.season} E{title.episode}
+          </span>
+        ) : null}
+        {title.status === 'watching' ? (
+          <span className="text-xs text-muted">
+            {isShow
+              ? `Progress: Season ${title.season}, Episode ${title.episode}`
+              : 'In progress'}
+          </span>
+        ) : null}
+        {title.status === 'watched' ? (
+          <span className="text-xs text-muted">Watched</span>
+        ) : null}
+      </button>
+      {children ? <div>{children}</div> : null}
+    </article>
   )
 }
 
@@ -73,10 +79,12 @@ function TitleShelf({
   heading,
   titles,
   onOpen,
+  action,
 }: {
   heading: string
   titles: TitleRecord[]
   onOpen: (title: TitleRecord) => void
+  action?: (title: TitleRecord) => ReactNode
 }) {
   const headingId = `movie-shelf-${heading.toLowerCase().replace(/\s+/g, '-')}`
 
@@ -91,7 +99,9 @@ function TitleShelf({
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {titles.map((title) => (
             <li key={title.id}>
-              <TitleCard title={title} onOpen={() => onOpen(title)} />
+              <TitleCard title={title} onOpen={() => onOpen(title)}>
+                {action?.(title)}
+              </TitleCard>
             </li>
           ))}
         </ul>
@@ -105,7 +115,7 @@ export function MoviesPage({ repo: repoOverride }: { repo?: TitlesRepo }) {
   const { repo, userId } = useTitlesRepo(repoOverride)
   const [titles, setTitles] = useState<TitleRecord[] | null>(null)
   const [state, setState] = useState<'loading' | 'populated' | 'error'>('loading')
-  const [filter, setFilter] = useState<Filter>('all')
+  const [tab, setTab] = useState<Tab>('watchlist')
   const [selected, setSelected] = useState<TitleRecord | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -131,17 +141,18 @@ export function MoviesPage({ repo: repoOverride }: { repo?: TitlesRepo }) {
   }, [repo, reloadKey])
 
   const allTitles = titles ?? []
-  const watching = allTitles.filter((title) => title.status === 'watching')
   const watchlist = allTitles.filter((title) => title.status === 'watchlist')
   const watched = allTitles.filter((title) => title.status === 'watched')
+  const watchlistMovies = watchlist.filter((title) => title.media_type === 'movie')
+  const watchlistSeries = watchlist.filter((title) => title.media_type === 'tv')
 
-  async function handleUpdate(update: Partial<TitleRecord>) {
-    if (!selected) return
-    const id = selected.id
+  async function saveUpdate(title: TitleRecord, update: Partial<TitleRecord>) {
+    const id = title.id
 
     try {
       const saved = await repo.updateTitle(id, update)
-      const next = saved ?? { ...selected, ...update }
+      if (!saved) throw new Error('Could not save changes.')
+      const next = saved
       setTitles((previous) =>
         previous
           ? previous.map((title) => (title.id === id ? next : title))
@@ -151,9 +162,13 @@ export function MoviesPage({ repo: repoOverride }: { repo?: TitlesRepo }) {
         previous && previous.id === id ? next : previous,
       )
       setMessage('Saved')
-    } catch {
-      setMessage('Could not save changes.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not save changes.')
     }
+  }
+
+  async function handleUpdate(update: Partial<TitleRecord>) {
+    if (selected) await saveUpdate(selected, update)
   }
 
   function handleAdded(title: TitleRecord) {
@@ -161,15 +176,17 @@ export function MoviesPage({ repo: repoOverride }: { repo?: TitlesRepo }) {
     setState('populated')
   }
 
-  const showWatching = filter === 'all' || filter === 'watching'
-  const showWatchlist = filter === 'all' || filter === 'watchlist'
-  const showWatched = filter === 'all' || filter === 'watched'
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle>{label('nav.screen')}</PageTitle>
-        <Button onClick={() => setAddOpen(true)}>+ Add Title</Button>
+        <Button
+          variant="accent"
+          className="min-h-[44px]"
+          onClick={() => setAddOpen(true)}
+        >
+          + Add title
+        </Button>
       </div>
 
       <p aria-live="polite" className="text-sm text-muted">
@@ -191,14 +208,17 @@ export function MoviesPage({ repo: repoOverride }: { repo?: TitlesRepo }) {
       {state === 'populated' && allTitles.length === 0 ? (
         <div className="rounded-card border border-divider bg-surface p-8">
           <h2 className="text-xl font-semibold text-fg">
-            Your Visual Archive is Vacant
+            Start your watchlist
           </h2>
           <p className="mt-2 max-w-prose text-sm text-muted">
-            Begin with one film or series. The shelf will keep what you give your
-            attention.
+            Add a movie or series to keep track of what you want to watch.
           </p>
-          <Button className="mt-4" onClick={() => setAddOpen(true)}>
-            Add a title
+          <Button
+            variant="outline"
+            className="mt-4 min-h-[44px]"
+            onClick={() => setAddOpen(true)}
+          >
+            Add title
           </Button>
         </div>
       ) : null}
@@ -207,32 +227,57 @@ export function MoviesPage({ repo: repoOverride }: { repo?: TitlesRepo }) {
         <>
           <div className="overflow-x-auto pb-1">
             <SegmentedControl
-              aria-label="Filter movies and shows"
-              options={filterOptions}
-              value={filter}
-              onChange={setFilter}
+              aria-label="Movies and series views"
+              options={tabOptions}
+              value={tab}
+              onChange={setTab}
             />
           </div>
 
           <div className="flex flex-col gap-8">
-            {showWatching ? (
-              <TitleShelf
-                heading="Currently Watching"
-                titles={watching}
-                onOpen={setSelected}
-              />
+            {tab === 'watchlist' ? (
+              <>
+                <TitleShelf
+                  heading="Movies"
+                  titles={watchlistMovies}
+                  onOpen={setSelected}
+                  action={(title) => (
+                    <Button
+                      variant="outline"
+                      className="min-h-[44px]"
+                      onClick={() => void saveUpdate(title, { status: 'watched' })}
+                    >
+                      Mark watched
+                    </Button>
+                  )}
+                />
+                <TitleShelf
+                  heading="Series"
+                  titles={watchlistSeries}
+                  onOpen={setSelected}
+                  action={(title) => (
+                    <Button
+                      variant="outline"
+                      className="min-h-[44px]"
+                      onClick={() => void saveUpdate(title, { status: 'watched' })}
+                    >
+                      Mark watched
+                    </Button>
+                  )}
+                />
+              </>
             ) : null}
-            {showWatchlist ? (
-              <TitleShelf
-                heading="Watchlist"
-                titles={watchlist}
-                onOpen={setSelected}
-              />
-            ) : null}
-            {showWatched ? (
+            {tab === 'watched' ? (
               <TitleShelf
                 heading="Watched"
                 titles={watched}
+                onOpen={setSelected}
+              />
+            ) : null}
+            {tab === 'all' ? (
+              <TitleShelf
+                heading="All"
+                titles={allTitles}
                 onOpen={setSelected}
               />
             ) : null}
