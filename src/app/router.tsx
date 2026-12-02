@@ -13,6 +13,7 @@ import { MoviesPage } from '../features/movies/MoviesPage'
 import { HabitsPage } from '../features/habits/HabitsPage'
 import { FocusPage } from '../features/focus/FocusPage'
 import { JournalPage } from '../features/journal/JournalPage'
+import { TodoTimerPage } from '../features/todo/TodoTimerPage'
 
 export const routes = [
   {
@@ -32,7 +33,7 @@ export const routes = [
           { path: 'books/review', element: <ReviewMatchesPage /> },
           { path: 'movies', element: <MoviesPage /> },
           { path: 'journal', element: <JournalPage /> },
-          { path: 'todo', element: <SectionPage titleKey="nav.todo" /> },
+          { path: 'todo', element: <TodoTimerPage /> },
           { path: 'habits', element: <HabitsPage /> },
           { path: 'focus', element: <FocusPage /> },
           { path: 'letters', element: <SectionPage titleKey="nav.letters" /> },

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen , act } from '@testing-library/react'
+import { fireEvent, render, screen, act, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
 import { JournalPage } from '../../src/features/journal/JournalPage'
@@ -92,8 +92,10 @@ describe('JournalPage', () => {
     await screen.findByRole('textbox', { name: 'Entry title' })
     fireEvent.click(screen.getByRole('button', { name: '+ New entry' }))
 
-    expect(await screen.findByRole('textbox', { name: 'Entry title' })).toHaveValue(
-      'Untitled',
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Entry title' })).toHaveValue(
+        'Untitled',
+      ),
     )
     expect(repo.createEntry).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Untitled', visibility: 'private' }),
