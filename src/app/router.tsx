@@ -12,6 +12,7 @@ import { ReviewMatchesPage } from '../features/books/ReviewMatchesPage'
 import { MoviesPage } from '../features/movies/MoviesPage'
 import { HabitsPage } from '../features/habits/HabitsPage'
 import { FocusPage } from '../features/focus/FocusPage'
+import { JournalPage } from '../features/journal/JournalPage'
 
 export const routes = [
   {
@@ -30,7 +31,7 @@ export const routes = [
           { path: 'books', element: <BooksPage /> },
           { path: 'books/review', element: <ReviewMatchesPage /> },
           { path: 'movies', element: <MoviesPage /> },
-          { path: 'journal', element: <SectionPage titleKey="nav.journal" /> },
+          { path: 'journal', element: <JournalPage /> },
           { path: 'todo', element: <SectionPage titleKey="nav.todo" /> },
           { path: 'habits', element: <HabitsPage /> },
           { path: 'focus', element: <FocusPage /> },
