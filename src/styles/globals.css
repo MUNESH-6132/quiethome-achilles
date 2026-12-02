@@ -115,3 +115,11 @@
     animation: none;
   }
 }
+
+.card-interactive {
+  @apply transition-colors duration-150 ease-out hover:border-border-strong;
+}
+
+.press-active {
+  @apply active:scale-[0.98] transition-transform duration-100;
+}

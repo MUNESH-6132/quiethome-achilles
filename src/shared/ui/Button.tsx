@@ -16,7 +16,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${variantClass[variant]} ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-medium active:scale-[0.98] transition-transform duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${variantClass[variant]} ${className}`}
       {...props}
     />
   )
