@@ -8,13 +8,15 @@ import { useAuthOptional } from './AuthContext'
 import { GreekLexiconModal } from './GreekLexiconModal'
 import { WhatsNewModal } from './WhatsNewModal'
 import { useLabel } from '../i18n/useLabel'
+import { IntroPopup } from './IntroPopup'
+import { FirstTimeSetupModal } from './FirstTimeSetupModal'
 
-const release1NavLinks = [
+const primaryNavLinks = [
   { to: '/', label: 'nav.home' as const, end: true },
   { to: '/books', label: 'nav.books' as const },
   { to: '/movies', label: 'nav.screen' as const },
-  { to: '/habits', label: 'nav.habits' as const },
   { to: '/journal', label: 'nav.journal' as const },
+  { to: '/todo', label: 'nav.todo' as const },
 ]
 
 function ThemeToggle() {
@@ -67,6 +69,19 @@ function ThemeToggle() {
 
 function ProfileMenu() {
   const [open, setOpen] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
+  const auth = useAuthOptional()
+  const navigate = useNavigate()
+  const label = useLabel()
+
+  async function handleSignOut() {
+    try {
+      await auth?.signOut()
+      navigate('/login')
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : 'Sign out failed.')
+    }
+  }
 
   return (
     <div className="relative">
@@ -105,6 +120,21 @@ function ProfileMenu() {
           >
             What's New
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              void handleSignOut()
+            }}
+            className="flex min-h-[44px] w-full items-center rounded px-3 text-left text-sm text-fg hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            {label('nav.signout')}
+          </button>
+          {signOutError && (
+            <p role="alert" className="px-3 py-2 text-sm text-accent-text">
+              {signOutError}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -117,6 +147,14 @@ export function AppShell() {
   const auth = useAuthOptional()
   const isDemo = auth?.isDemo ?? false
   const exitDemo = auth?.exitDemo
+  const [introOpen, setIntroOpen] = useState(
+    () => localStorage.getItem('introSeen') !== '1',
+  )
+  const [setupOpen, setSetupOpen] = useState(
+    () =>
+      localStorage.getItem('introSeen') === '1' &&
+      localStorage.getItem('setupDone') !== '1',
+  )
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -166,7 +204,7 @@ export function AppShell() {
         </Link>
         <div className="relative flex flex-1 flex-col">
           <nav ref={navRef} aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-            {release1NavLinks.map(({ to, label: key, end }, i) => (
+            {primaryNavLinks.map(({ to, label: key, end }, i) => (
               <NavLink
                 key={to}
                 to={to}
@@ -238,7 +276,7 @@ export function AppShell() {
         className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-divider bg-surface"
       >
         <div className="flex items-center">
-          {release1NavLinks.map(({ to, label: key, end }) => (
+          {primaryNavLinks.map(({ to, label: key, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -270,6 +308,19 @@ export function AppShell() {
         </div>
       </nav>
       <GreekLexiconModal open={lexiconOpen} onClose={closeLexicon} />
+      <IntroPopup
+        open={introOpen}
+        isDemo={isDemo}
+        onComplete={() => {
+          setIntroOpen(false)
+          if (localStorage.getItem('setupDone') !== '1') setSetupOpen(true)
+        }}
+      />
+      <FirstTimeSetupModal
+        open={setupOpen}
+        isDemo={isDemo}
+        onComplete={() => setSetupOpen(false)}
+      />
       <WhatsNewModal />
     </div>
   )

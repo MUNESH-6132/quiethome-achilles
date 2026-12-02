@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, act, within } from '@testing-library/react'
+import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ThemeProvider } from '../../src/app/ThemeContext'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
 import { routes } from '../../src/app/router'
 
-function renderRouter(initialEntry = '/') {
+function renderRouter(initialEntry = '/', showIntro = false) {
+  localStorage.setItem('introSeen', showIntro ? '0' : '1')
+  localStorage.setItem('setupDone', showIntro ? '0' : '1')
   const memRouter = createMemoryRouter(routes, { initialEntries: [initialEntry] })
   return { memRouter, ...render(
     <ThemeProvider>
@@ -23,8 +25,8 @@ describe('AppShell navigation', () => {
       /Home|Agora/i,
       /Books|Bibliotheke/i,
       /Movies|Theatron/i,
-      /Habits|Askesis/i,
       /Journal|Hypomnemata/i,
+      /To Do and Timer|Ergon and Kairos/i,
     ]
     for (const navName of ['Main navigation', 'Bottom navigation']) {
       const nav = within(screen.getByRole('navigation', { name: navName }))
@@ -32,12 +34,13 @@ describe('AppShell navigation', () => {
       for (const name of expectedLinks) {
         expect(nav.getByRole('link', { name })).toBeTruthy()
       }
-      expect(nav.queryByRole('link', { name: /Focus|Kairos/i })).toBeNull()
+      expect(nav.queryByRole('link', { name: /Habits|Askesis/i })).toBeNull()
+      expect(nav.queryByRole('link', { name: /^(Focus|Kairos)$/i })).toBeNull()
       expect(nav.queryByRole('link', { name: /Letters|Epistole/i })).toBeNull()
     }
   })
 
-  it('opens the Profile menu and navigates to Settings', () => {
+  it('opens the Profile menu and navigates to Settings and Sign out', async () => {
     const { memRouter } = renderRouter('/')
     const profileButton = screen.getAllByRole('button', { name: 'Profile' })[0]!
     expect(profileButton.getAttribute('aria-expanded')).toBe('false')
@@ -45,6 +48,17 @@ describe('AppShell navigation', () => {
     expect(profileButton.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
     expect(memRouter.state.location.pathname).toBe('/settings')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Profile' })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(memRouter.state.location.pathname).toBe('/login'))
+  })
+
+  it('allows the intro popup to be skipped', () => {
+    renderRouter('/', true)
+    expect(screen.getByRole('heading', { name: 'Choose your words' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Skip intro' }))
+    expect(localStorage.getItem('introSeen')).toBe('1')
+    expect(screen.getByRole('heading', { name: 'Make it yours' })).toBeTruthy()
   })
 
   it('Theme toggle updates data-theme on documentElement', () => {

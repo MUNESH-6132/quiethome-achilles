@@ -31,6 +31,7 @@ export const routes = [
           { path: 'books/review', element: <ReviewMatchesPage /> },
           { path: 'movies', element: <MoviesPage /> },
           { path: 'journal', element: <SectionPage titleKey="nav.journal" /> },
+          { path: 'todo', element: <SectionPage titleKey="nav.todo" /> },
           { path: 'habits', element: <HabitsPage /> },
           { path: 'focus', element: <FocusPage /> },
           { path: 'letters', element: <SectionPage titleKey="nav.letters" /> },

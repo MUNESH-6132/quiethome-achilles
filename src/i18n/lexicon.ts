@@ -54,7 +54,7 @@ export const LEXICON: readonly LexiconEntry[] = [
     key: 'screen',
     number: '03',
     greek: 'Theatron',
-    plain: 'Movies and Shows',
+    plain: 'Movies and Series',
     meaning: 'From theaomai, to watch. The seeing place of the Greek theatre.',
     inApp: 'Your watchlist and archive for films and series.',
     actions: [
