@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AuthCard } from './AuthCard'
 import { Button } from '../../shared/ui/Button'
-import { useAuth } from '../../app/AuthContext'
+import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 
 const inputClass =
@@ -33,7 +33,7 @@ function Spinner() {
 export function LoginPage() {
   const label = useLabel()
   const navigate = useNavigate()
-  const { signInWithEmail, signInWithGoogle, enterDemo } = useAuth()
+  const auth = useAuthOptional()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [ageConfirmed, setAgeConfirmed] = useState(false)
@@ -42,11 +42,11 @@ export function LoginPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!ageConfirmed) return
+    if (!ageConfirmed || !auth) return
     setError(null)
     setBusy(true)
     try {
-      await signInWithEmail(email, password)
+      await auth.signInWithEmail(email, password)
       navigate('/')
     } catch (err) {
       setError(err instanceof Error ? err.message : label('state.error'))
@@ -56,17 +56,18 @@ export function LoginPage() {
   }
 
   async function onGoogle() {
-    if (!ageConfirmed) return
+    if (!ageConfirmed || !auth) return
     setError(null)
     try {
-      await signInWithGoogle()
+      await auth.signInWithGoogle()
     } catch (err) {
       setError(err instanceof Error ? err.message : label('state.error'))
     }
   }
 
   function onDemo() {
-    enterDemo()
+    if (!auth) return
+    auth.enterDemo()
     navigate('/')
   }
 
