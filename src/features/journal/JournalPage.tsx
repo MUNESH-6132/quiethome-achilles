@@ -94,6 +94,7 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
   const [reloadKey, setReloadKey] = useState(0)
   const revisionRef = useRef(0)
   const saveInFlightRef = useRef(false)
+  const selectedEntry = entries?.find((entry) => entry.id === selectedId) ?? null
 
   useEffect(() => {
     let cancelled = false
@@ -118,6 +119,14 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
       cancelled = true
     }
   }, [repo, reloadKey])
+
+  useEffect(() => {
+    if (draft?.id === selectedId) return
+    setDraft(selectedEntry ? toDraft(selectedEntry) : null)
+    setDirty(false)
+    setSaveStatus('Saved')
+    setSaveError('')
+  }, [draft?.id, selectedEntry, selectedId])
 
   useEffect(() => {
     if (!dirty || !draft) return
