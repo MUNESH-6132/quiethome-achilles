@@ -120,6 +120,7 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
     }
   }, [repo, reloadKey])
 
+  // oxlint-disable-next-line react/set-state-in-effect
   useEffect(() => {
     if (draft?.id === selectedId) return
     setDraft(selectedEntry ? toDraft(selectedEntry) : null)
