@@ -94,7 +94,6 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
   const [reloadKey, setReloadKey] = useState(0)
   const revisionRef = useRef(0)
   const saveInFlightRef = useRef(false)
-  const selectedEntry = entries?.find((entry) => entry.id === selectedId) ?? null
 
   useEffect(() => {
     let cancelled = false
@@ -119,15 +118,6 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
       cancelled = true
     }
   }, [repo, reloadKey])
-
-  // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => {
-    if (draft?.id === selectedId) return
-    setDraft(selectedEntry ? toDraft(selectedEntry) : null)
-    setDirty(false)
-    setSaveStatus('Saved')
-    setSaveError('')
-  }, [draft?.id, selectedEntry, selectedId])
 
   useEffect(() => {
     if (!dirty || !draft) return
@@ -199,9 +189,11 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
     }
   }
 
-  function selectEntry(entry: JournalEntry) {
+  function selectEntry(id: string) {
     if (dirty || creating) return
-    setSelectedId(entry.id)
+    const entry = entries?.find((candidate) => candidate.id === id)
+    if (!entry) return
+    setSelectedId(id)
     setDraft(toDraft(entry))
     setDirty(false)
     setSaveStatus('Saved')
@@ -272,7 +264,7 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
                     type="button"
                     aria-pressed={selectedId === entry.id}
                     disabled={dirty || creating}
-                    onClick={() => selectEntry(entry)}
+                    onClick={() => selectEntry(entry.id)}
                     className={`flex min-h-[44px] w-full flex-col items-start justify-center rounded-card border border-divider px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       selectedId === entry.id ? 'bg-surface-raised text-fg' : 'bg-surface text-muted'
                     }`}
