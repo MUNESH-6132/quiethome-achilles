@@ -1,6 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuthOptional } from './AuthContext'
-import { isMockMode } from '../shared/supabase/client'
 
 const PUBLIC_PATHS = ['/login', '/signup', '/privacy', '/terms']
 
@@ -19,12 +18,6 @@ export function RequireAuth() {
 
   if (loading) {
     return <p className="p-6 text-muted">Loading</p>
-  }
-
-  // Without a Supabase project there is no account system, so the app runs as a
-  // local sandbox and every section stays reachable.
-  if (isMockMode) {
-    return <Outlet />
   }
 
   if (!session && !isDemo) {

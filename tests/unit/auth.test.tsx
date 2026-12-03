@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router'
 import { ThemeProvider } from '../../src/app/ThemeContext'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
 import { AuthProvider, useAuth } from '../../src/app/AuthContext'
@@ -34,10 +34,30 @@ function renderProbe() {
   )
 }
 
+function LoginProbe() {
+  const { enterDemo } = useAuth()
+  const navigate = useNavigate()
+
+  return (
+    <>
+      <p>login screen</p>
+      <button
+        type="button"
+        onClick={() => {
+          enterDemo()
+          navigate('/')
+        }}
+      >
+        Enter demo mode
+      </button>
+    </>
+  )
+}
+
 function renderGuarded(initialEntry: string) {
   const memRouter = createMemoryRouter(
     [
-      { path: '/login', element: <p>login screen</p> },
+      { path: '/login', element: <LoginProbe /> },
       {
         element: <RequireAuth />,
         children: [{ path: '/', element: <p>private home</p> }],
@@ -87,8 +107,15 @@ describe('AuthContext demo session', () => {
 })
 
 describe('RequireAuth', () => {
-  it('allows the private route in mock mode', () => {
+  it('redirects to login without a session, even in mock mode', async () => {
+    expect(isMockMode).toBe(true)
     renderGuarded('/')
-    expect(screen.getByText('private home')).toBeTruthy()
+    expect(await screen.findByText('login screen')).toBeTruthy()
+  })
+
+  it('allows the private route after entering demo mode', async () => {
+    renderGuarded('/')
+    fireEvent.click(await screen.findByRole('button', { name: 'Enter demo mode' }))
+    expect(await screen.findByText('private home')).toBeTruthy()
   })
 })

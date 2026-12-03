@@ -107,7 +107,7 @@ export function LoginPage() {
           <Button
             type="submit"
             variant="primary"
-            className="w-full h-12"
+            className="h-12 w-full rounded-full bg-fg text-bg font-medium"
             disabled={!ageConfirmed || busy}
             aria-busy={busy}
           >
@@ -117,13 +117,22 @@ export function LoginPage() {
                 <span className="ms-2">{label('auth.signin')}</span>
               </>
             ) : (
-              label('auth.signin')
+              'Enter Sanctuary'
             )}
           </Button>
-          <Button variant="outline" className="w-full h-12" onClick={onGoogle} disabled={!ageConfirmed}>
+          <Button
+            variant="outline"
+            className="h-12 w-full rounded-full border border-border-strong bg-surface text-fg font-medium"
+            onClick={onGoogle}
+            disabled={!ageConfirmed}
+          >
             {label('auth.google')}
           </Button>
-          <Button variant="outline" className="w-full h-12" onClick={onDemo}>
+          <Button
+            variant="outline"
+            className="h-12 w-full rounded-full border border-border-strong bg-surface text-fg font-medium"
+            onClick={onDemo}
+          >
             {label('auth.demo')}
           </Button>
         </div>
