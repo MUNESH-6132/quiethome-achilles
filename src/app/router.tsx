@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { AppShell } from './AppShell'
 import { RequireAuth } from './RequireAuth'
-import { SectionPage, SettingsPage, NotFoundPage } from './SectionPage'
+import { SectionPage, NotFoundPage } from './SectionPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { LegalPage } from '../features/legal/LegalPage'
@@ -14,6 +14,8 @@ import { HabitsPage } from '../features/habits/HabitsPage'
 import { FocusPage } from '../features/focus/FocusPage'
 import { JournalPage } from '../features/journal/JournalPage'
 import { TodoTimerPage } from '../features/todo/TodoTimerPage'
+import { HomePage } from '../features/home/HomePage'
+import { SettingsPage } from '../features/settings/SettingsPage'
 
 export const routes = [
   {
@@ -28,7 +30,7 @@ export const routes = [
       {
         element: <RequireAuth />,
         children: [
-          { index: true, element: <SectionPage titleKey="nav.home" /> },
+          { index: true, element: <HomePage /> },
           { path: 'books', element: <BooksPage /> },
           { path: 'books/review', element: <ReviewMatchesPage /> },
           { path: 'movies', element: <MoviesPage /> },
