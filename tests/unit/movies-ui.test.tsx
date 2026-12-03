@@ -104,25 +104,28 @@ describe('MoviesPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Movies' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Series' })).toBeTruthy()
-    expect(screen.getAllByRole('radio')).toHaveLength(3)
-    expect(screen.getByRole('radio', { name: 'Watchlist' })).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'Watched' })).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'All' })).toBeTruthy()
+    expect(screen.getAllByRole('tab')).toHaveLength(3)
+    expect(screen.getByRole('tab', { name: 'Watchlist' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Watched' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'All' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mark watched' })).toBeTruthy()
     expect(screen.getByText('The Seventh Seal')).toBeTruthy()
     expect(screen.queryByText('The Bear')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mark watched' }).className).toContain(
+      'min-h-[44px]',
+    )
   })
 
   it('shows watched titles together and all titles in their tabs', async () => {
     renderMoviesPage(makeRepo(titles).repo)
     await screen.findByRole('heading', { name: 'Movies' })
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Watched' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Watched' }))
     expect(screen.getByRole('heading', { name: 'Watched' })).toBeTruthy()
     expect(screen.getByText('Letters from a Stoic')).toBeTruthy()
     expect(screen.queryByText('The Seventh Seal')).toBeNull()
 
-    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
     expect(screen.getByRole('heading', { name: 'All' })).toBeTruthy()
     expect(screen.getByText('The Bear')).toBeTruthy()
     expect(screen.getByText('The Seventh Seal')).toBeTruthy()
@@ -132,7 +135,7 @@ describe('MoviesPage', () => {
     renderMoviesPage(makeRepo([]).repo)
 
     expect(await screen.findByText('Start your watchlist')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Add title' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Add title' }))
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
@@ -140,7 +143,7 @@ describe('MoviesPage', () => {
     const { repo, updateTitle } = makeRepo(titles)
     renderMoviesPage(repo)
     await screen.findByRole('heading', { name: 'Movies' })
-    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
 
     fireEvent.click(screen.getByRole('button', { name: /The Bear/ }))
 

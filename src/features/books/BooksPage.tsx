@@ -5,7 +5,6 @@ import { createBooksRepo } from './booksRepo'
 import { BookCover, BookDetailModal } from './BookDetailModal'
 import type { BookUpdate } from './BookDetailModal'
 import { AddMediaModal } from './AddMediaModal'
-import type { ReactNode } from 'react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 import { Button } from '../../shared/ui/Button'
@@ -23,71 +22,11 @@ export function useBooksRepo(repoOverride?: BooksRepo) {
   return { repo, userId }
 }
 
-function BookSummary({
-  book,
-  progress,
-  pinned,
-  onOpen,
-  children,
-}: {
-  book: BookRecord
-  progress: number
-  pinned: boolean
-  onOpen: () => void
-  children?: ReactNode
-}) {
-  return (
-    <article className="flex flex-col gap-4 rounded-card border border-divider bg-surface p-4">
-      <div className="flex min-w-0 items-start gap-4">
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={`View ${book.title}`}
-          className="shrink-0 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          <BookCover title={book.title} coverId={book.cover_id} className="h-28 w-20" />
-        </button>
-        <button
-          type="button"
-          onClick={onOpen}
-          className="flex min-h-[44px] min-w-0 flex-1 flex-col items-start gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          <span className="font-medium text-fg">{book.title}</span>
-          <span className="text-sm text-muted">
-            {book.creator ?? 'Unknown creator'}
-            {book.year != null ? `, ${book.year}` : ''}
-          </span>
-          {pinned ? (
-            <span className="text-xs uppercase tracking-[0.12em] text-accent-text">
-              Pinned
-            </span>
-          ) : null}
-          {book.status === 'reading' ? (
-            <>
-              <progress
-                aria-label={`${book.title} reading progress`}
-                value={progress}
-                max={100}
-                className="mt-2 h-2 w-full accent-accent"
-              />
-              <span className="text-xs text-muted">{progress}% read</span>
-            </>
-          ) : null}
-          {book.status === 'finished' ? (
-            <span className="text-xs text-muted">Read</span>
-          ) : null}
-        </button>
-      </div>
-      {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
-    </article>
-  )
-}
-
 export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
   const label = useLabel()
   const { repo, userId } = useBooksRepo(repoOverride)
   const [books, setBooks] = useState<BookRecord[] | null>(null)
-  const [state, setState] = useState<'loading' | 'populated' | 'error'>('loading')
+  const [state, setState] = useState<'loading' | 'empty' | 'populated' | 'error'>('loading')
   const [selected, setSelected] = useState<BookRecord | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -105,7 +44,7 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
       .then((rows) => {
         if (cancelled) return
         setBooks(rows)
-        setState('populated')
+        setState(rows.length === 0 ? 'empty' : 'populated')
       })
       .catch(() => {
         if (!cancelled) setState('error')
@@ -199,7 +138,7 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
         />
       ) : null}
 
-      {state === 'populated' && allBooks.length === 0 ? (
+      {state === 'empty' ? (
         <div className="rounded-card border border-divider bg-surface p-8">
           <h2 className="text-xl font-semibold text-fg">
             Start your reading list
@@ -217,64 +156,103 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
         </div>
       ) : null}
 
-      {state === 'populated' && allBooks.length > 0 ? (
-        <>
-          <div className="flex flex-col gap-8">
-            <section aria-labelledby="reading-now-heading" className="flex flex-col gap-3">
-              <h2 id="reading-now-heading" className="text-xl font-semibold text-fg">
+      {state === 'populated' ? (
+        <div className="flex flex-col gap-8">
+          <section aria-labelledby="reading-now-heading" className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 id="reading-now-heading" className="text-2xl font-semibold text-fg">
                 Reading now
               </h2>
-              {reading.length === 0 ? (
-                <p className="text-sm text-muted">No books being read right now.</p>
-              ) : (
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {reading.map((book) => (
-                    <li key={book.id}>
-                      <BookSummary
-                        book={book}
-                        progress={progressById[book.id] ?? 0}
-                        pinned={pinnedById[book.id] ?? false}
-                        onOpen={() => setSelected(book)}
+              <span className="text-xs tabular-nums text-muted">
+                {reading.length} {reading.length === 1 ? 'book' : 'books'}
+              </span>
+            </div>
+            {reading.length === 0 ? (
+              <p className="text-sm text-muted">No books being read right now.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {reading.map((book) => (
+                  <li
+                    key={book.id}
+                    className="flex flex-col gap-4 rounded-card border border-divider bg-surface p-4 md:flex-row md:items-center md:justify-between md:gap-6 md:p-6"
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(book)}
+                        aria-label={`View ${book.title}`}
+                        className="shrink-0 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       >
-                        <Button
-                          variant="outline"
-                          className="min-h-[44px]"
-                          disabled={updatingBookId === book.id}
-                          onClick={() => void changeStatus(book, 'finished')}
+                        <BookCover title={book.title} coverId={book.cover_id} className="h-20 w-14" />
+                      </button>
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(book)}
+                          className="min-h-[44px] text-left text-xl font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         >
-                          Move to Read
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="min-h-[44px]"
-                          disabled={updatingBookId === book.id}
-                          onClick={() => void changeStatus(book, 'want')}
-                        >
-                          Reading list
-                        </Button>
-                      </BookSummary>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+                          {book.title}
+                        </button>
+                        <p className="text-sm text-muted">{book.creator ?? 'Unknown author'}</p>
+                        <p className="text-xs tabular-nums text-muted">
+                          {book.progress ?? progressById[book.id] ?? 0}% complete
+                          {book.year ? `, ${book.year}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 md:shrink-0">
+                      <span className="hidden text-xs text-muted md:inline">Move to:</span>
+                      <Button
+                        variant="outline"
+                        className="min-h-[44px]"
+                        disabled={updatingBookId === book.id}
+                        onClick={() => void changeStatus(book, 'finished')}
+                      >
+                        Move to Read
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="min-h-[44px]"
+                        disabled={updatingBookId === book.id}
+                        onClick={() => void changeStatus(book, 'want')}
+                      >
+                        Reading list
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-            <section aria-labelledby="reading-list-heading" className="flex flex-col gap-3">
-              <h2 id="reading-list-heading" className="text-xl font-semibold text-fg">
+          <section aria-labelledby="reading-list-heading" className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 id="reading-list-heading" className="text-2xl font-semibold text-fg">
                 Reading list
               </h2>
-              {want.length === 0 ? (
-                <p className="text-sm text-muted">No books in your reading list.</p>
-              ) : (
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {want.map((book) => (
-                    <li key={book.id}>
-                      <BookSummary
-                        book={book}
-                        progress={progressById[book.id] ?? 0}
-                        pinned={pinnedById[book.id] ?? false}
-                        onOpen={() => setSelected(book)}
-                      >
+              <span className="text-xs tabular-nums text-muted">
+                {want.length} {want.length === 1 ? 'book' : 'books'}
+              </span>
+            </div>
+            {want.length === 0 ? (
+              <p className="text-sm text-muted">No books in your reading list.</p>
+            ) : (
+              <ul className="grid gap-3 md:grid-cols-3">
+                {want.map((book) => (
+                  <li key={book.id}>
+                    <article className="flex h-full flex-col justify-between gap-4 rounded-card border border-divider bg-surface p-4 md:p-6">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs text-muted">Reading list</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(book)}
+                          className="min-h-[44px] text-left text-lg font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        >
+                          {book.title}
+                        </button>
+                        <p className="text-sm text-muted">{book.creator ?? 'Unknown author'}</p>
+                      </div>
+                      <footer className="border-t border-divider pt-3">
                         <Button
                           variant="outline"
                           className="min-h-[44px]"
@@ -283,37 +261,47 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
                         >
                           Start reading
                         </Button>
-                      </BookSummary>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+                      </footer>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-            <section aria-labelledby="read-heading" className="flex flex-col gap-3">
-              <h2 id="read-heading" className="text-xl font-semibold text-fg">
+          <section aria-labelledby="read-heading" className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 id="read-heading" className="text-2xl font-semibold text-fg">
                 Read
               </h2>
-              {finished.length === 0 ? (
-                <p className="text-sm text-muted">No books read yet.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {finished.map((book) => (
-                    <li
-                      key={book.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-divider bg-surface p-3"
+              <span className="text-xs tabular-nums text-muted">
+                {finished.length} {finished.length === 1 ? 'book' : 'books'}
+              </span>
+            </div>
+            {finished.length === 0 ? (
+              <p className="text-sm text-muted">No books read yet.</p>
+            ) : (
+              <ul className="divide-y divide-divider overflow-hidden rounded-card border border-divider bg-surface">
+                {finished.map((book) => (
+                  <li
+                    key={book.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelected(book)}
+                      className="flex min-h-[44px] min-w-0 flex-col items-start justify-center text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
-                      <button
-                        type="button"
-                        onClick={() => setSelected(book)}
-                        className="flex min-h-[44px] min-w-0 flex-col items-start justify-center text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                      >
-                        <span className="font-medium text-fg">{book.title}</span>
-                        <span className="text-xs text-muted">
-                          {book.creator ?? 'Unknown creator'}
-                          {book.year != null ? `, ${book.year}` : ''}
-                        </span>
-                      </button>
+                      <span className="font-semibold text-fg">{book.title}</span>
+                      <span className="text-xs text-muted">
+                        {book.creator ?? 'Unknown author'}
+                        {book.year != null ? `, ${book.year}` : ''}
+                      </span>
+                    </button>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-xs tabular-nums text-muted">
+                        {book.year ? `Published ${book.year}` : 'Finished'}
+                      </span>
                       <Button
                         variant="outline"
                         className="min-h-[44px]"
@@ -322,13 +310,13 @@ export function BooksPage({ repo: repoOverride }: { repo?: BooksRepo }) {
                       >
                         Re-read
                       </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-        </>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       ) : null}
 
       <BookDetailModal

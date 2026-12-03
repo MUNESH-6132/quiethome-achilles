@@ -89,6 +89,12 @@ describe('BooksPage', () => {
     expect(screen.getByRole('button', { name: 'Reading list' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Start reading' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Re-read' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Move to Read' }).className).toContain(
+      'min-h-[44px]',
+    )
+    expect(screen.getByRole('button', { name: 'Start reading' }).className).toContain(
+      'min-h-[44px]',
+    )
   })
 
   it('moves a reading book to Read', async () => {

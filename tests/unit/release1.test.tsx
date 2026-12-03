@@ -24,9 +24,12 @@ describe('Release 1 pages', () => {
   it('renders the three Home morning blocks', async () => {
     renderPage(<HomePage />)
 
-    expect(await screen.findByRole('heading', { name: 'Currently Reading' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Watchlist' })).toBeTruthy()
+    const readingHeading = await screen.findByRole('heading', { name: 'Currently Reading' })
+    const watchlistHeading = screen.getByRole('heading', { name: 'Watchlist' })
     expect(screen.getByRole('heading', { name: 'Timeline' })).toBeTruthy()
+    expect(readingHeading.closest('section')?.className).toContain('lg:col-span-5')
+    expect(watchlistHeading.closest('section')?.className).toContain('lg:col-span-7')
+    expect(document.querySelector('img[src^="http"]')).toBeNull()
   })
 
   it('renders Settings export and delete actions', () => {
