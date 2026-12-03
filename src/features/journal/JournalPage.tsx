@@ -101,8 +101,13 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
       .listEntries()
       .then((rows) => {
         if (cancelled) return
+        const first = rows[0] ?? null
         setEntries(rows)
-        setSelectedId(rows[0]?.id ?? null)
+        setSelectedId(first?.id ?? null)
+        setDraft(first ? toDraft(first) : null)
+        setDirty(false)
+        setSaveStatus('Saved')
+        setSaveError('')
         setState('populated')
       })
       .catch(() => {
@@ -113,21 +118,6 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
       cancelled = true
     }
   }, [repo, reloadKey])
-
-  const selectedEntry = entries?.find((entry) => entry.id === selectedId) ?? null
-
-  useEffect(() => {
-    if (!selectedEntry) {
-      setDraft(null)
-      setDirty(false)
-      setSaveStatus('Saved')
-      return
-    }
-    setDraft(toDraft(selectedEntry))
-    setDirty(false)
-    setSaveStatus('Saved')
-    setSaveError('')
-  }, [selectedId])
 
   useEffect(() => {
     if (!dirty || !draft) return
@@ -187,6 +177,10 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
       })
       setEntries((previous) => (previous ? [entry, ...previous] : [entry]))
       setSelectedId(entry.id)
+      setDraft(toDraft(entry))
+      setDirty(false)
+      setSaveStatus('Saved')
+      setSaveError('')
       setState('populated')
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : 'Could not create an entry.')
@@ -198,6 +192,10 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
   function selectEntry(entry: JournalEntry) {
     if (dirty || creating) return
     setSelectedId(entry.id)
+    setDraft(toDraft(entry))
+    setDirty(false)
+    setSaveStatus('Saved')
+    setSaveError('')
   }
 
   const pageHeader = (
@@ -282,9 +280,9 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
               <div className="flex flex-col gap-6 rounded-card border border-divider bg-surface p-6">
                 <div className="flex items-center justify-between gap-4">
                   <h2 className="text-xl font-semibold text-fg">Write</h2>
-                  <p role="status" aria-live="polite" className="text-xs text-muted">
+                  <output aria-live="polite" className="text-xs text-muted">
                     {saveStatus}
-                  </p>
+                  </output>
                 </div>
                 {saveError ? (
                   <p role="alert" className="text-sm text-accent-text">
