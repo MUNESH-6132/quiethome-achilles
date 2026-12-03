@@ -1,10 +1,11 @@
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router'
-import { useState, useRef, useLayoutEffect } from 'react'
-import { BrandMark } from '../shared/ui/BrandMark'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from '../shared/ui/Button'
 import { useTheme } from './ThemeContext'
 import { useLabelStyle } from './LabelStyleContext'
 import { useAuthOptional } from './AuthContext'
+import { isPublicPath } from './RequireAuth'
 import { GreekLexiconModal } from './GreekLexiconModal'
 import { WhatsNewModal } from './WhatsNewModal'
 import { useLabel } from '../i18n/useLabel'
@@ -12,12 +13,68 @@ import { IntroPopup } from './IntroPopup'
 import { FirstTimeSetupModal } from './FirstTimeSetupModal'
 
 const primaryNavLinks = [
-  { to: '/', label: 'nav.home' as const, end: true },
-  { to: '/books', label: 'nav.books' as const },
-  { to: '/movies', label: 'nav.screen' as const },
-  { to: '/journal', label: 'nav.journal' as const },
-  { to: '/todo', label: 'nav.todo' as const },
+  { to: '/', label: 'nav.home' as const, mobileLabel: 'Home', icon: 'home', end: true },
+  { to: '/books', label: 'nav.books' as const, mobileLabel: 'Books', icon: 'books' },
+  { to: '/movies', label: 'nav.screen' as const, mobileLabel: 'Movies', icon: 'movies' },
+  { to: '/journal', label: 'nav.journal' as const, mobileLabel: 'Journal', icon: 'journal' },
+  { to: '/todo', label: 'nav.todo' as const, mobileLabel: 'To Do', icon: 'todo' },
 ]
+
+type NavIcon = (typeof primaryNavLinks)[number]['icon']
+
+function NavigationIcon({ name }: { name: NavIcon }) {
+  const paths: Record<NavIcon, ReactNode> = {
+    home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+    books: (
+      <>
+        <path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v17H5.5A1.5 1.5 0 0 1 4 18.5z" />
+        <path d="M4 17h16M8 7h8M8 10h8" />
+      </>
+    ),
+    movies: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M7 4v4m5-4v4m5-4v4M7 16h.01M12 16h.01M17 16h.01" />
+      </>
+    ),
+    journal: (
+      <>
+        <path d="M5 4h14v16H5zM8 8h8M8 12h8" />
+        <path d="m8 17 2 2 5-5" />
+      </>
+    ),
+    todo: (
+      <>
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l3 2M9 2h6M12 5V2" />
+      </>
+    ),
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+    >
+      {paths[name]}
+    </svg>
+  )
+}
+
+function Wordmark({ name }: { name: string }) {
+  return (
+    <span className="inline-flex items-baseline gap-0 leading-none">
+      <span className="text-3xl text-accent-text">{name.slice(0, 1)}</span>
+      <span className="text-xl tracking-wider text-fg">{name.slice(1)}</span>
+    </span>
+  )
+}
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme()
@@ -143,7 +200,7 @@ function ProfileMenu() {
 
 export function AppShell() {
   const label = useLabel()
-  const { labelStyle, lexiconOpen, closeLexicon } = useLabelStyle()
+  const { lexiconOpen, closeLexicon } = useLabelStyle()
   const auth = useAuthOptional()
   const isDemo = auth?.isDemo ?? false
   const exitDemo = auth?.exitDemo
@@ -157,34 +214,8 @@ export function AppShell() {
   )
   const navigate = useNavigate()
   const location = useLocation()
-
-  // Sliding indicator for desktop nav
-  const navRef = useRef<HTMLElement>(null)
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 })
-
-  useLayoutEffect(() => {
-    if (!navRef.current) return
-    const navEl = navRef.current
-    const navWidth = navEl.getBoundingClientRect().width
-    if (navWidth <= 0) return
-    const active = navEl.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!active) return
-    const navRect = navEl.getBoundingClientRect()
-    const linkRect = active.getBoundingClientRect()
-    setIndicator({
-      left: linkRect.left - navRect.left,
-      width: linkRect.width,
-    })
-  }, [location.pathname, labelStyle])
-
-  const indicatorStyle =
-    indicator.width > 0
-      ? {
-          transform: `translateX(${indicator.left}px) scaleX(${indicator.width})`,
-          transformOrigin: 'left',
-          transition: 'transform 200ms ease',
-        }
-      : { display: 'none' }
+  const publicPage = isPublicPath(location.pathname)
+  const appName = label('app.name')
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg font-sans">
@@ -197,53 +228,43 @@ export function AppShell() {
       </a>
 
       {/* Desktop header */}
-      <header className="hidden md:block border-b border-divider bg-surface">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-3 md:px-8">
-        <Link to="/" aria-label={label('app.name')}>
-          <BrandMark />
-        </Link>
-        <div className="relative flex flex-1 flex-col">
-          <nav ref={navRef} aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-            {primaryNavLinks.map(({ to, label: key, end }, i) => (
+      <header className="hidden border-b border-divider bg-bg lg:block">
+        <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between gap-8 px-6">
+          <Link to="/" aria-label={`${appName} Home`} className="shrink-0">
+            <Wordmark name={appName} />
+          </Link>
+          {!publicPage ? (
+            <nav aria-label="Main navigation" className="flex items-center gap-8">
+              {primaryNavLinks.map(({ to, label: key, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `min-h-[44px] inline-flex items-center px-3 text-sm rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                    isActive ? 'text-fg font-medium' : 'text-muted hover:text-fg'
+                  `inline-flex min-h-[44px] items-center border-b-2 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                    isActive
+                      ? 'border-fg text-fg'
+                      : 'border-transparent text-muted hover:text-fg'
                   }`
                 }
               >
-                <span
-                  key={`${labelStyle}-${key}`}
-                  className="animate-label-swap"
-                  style={{ animationDelay: `${i * 35}ms` }}
-                >
-                  {label(key)}
-                </span>
+                {label(key)}
               </NavLink>
             ))}
-          </nav>
-          {/* Sliding crimson underline indicator */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-px bg-accent motion-reduce:transition-none"
-            style={indicatorStyle}
-          />
+            </nav>
+          ) : null}
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle />
+            <ProfileMenu />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <ProfileMenu />
-        </div>
-      </div>
       </header>
 
       {/* Mobile header */}
-      <header className="md:hidden border-b border-divider bg-surface">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 md:px-8">
-          <Link to="/" aria-label={label('app.name')}>
-            <BrandMark />
+      <header className="border-b border-divider bg-bg lg:hidden">
+        <div className="mx-auto flex h-14 w-full max-w-[1120px] items-center justify-between px-4">
+          <Link to="/" aria-label={`${appName} Home`}>
+            <Wordmark name={appName} />
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -254,7 +275,7 @@ export function AppShell() {
 
       {isDemo && (
         <div className="border-b border-divider bg-surface">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-8">
+          <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-6">
             <p className="text-xs text-muted">Demo Mode: changes reset on reload</p>
             <Button variant="outline" className="min-h-[44px]" onClick={() => { exitDemo?.(); navigate('/login'); }}>
               Exit Demo
@@ -264,49 +285,40 @@ export function AppShell() {
       )}
 
       {/* Main content */}
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 pb-24 md:px-8 md:pb-12">
+      <main
+        id="main"
+        className={`mx-auto w-full max-w-[1120px] flex-1 px-4 pt-8 md:px-6 md:pt-12 ${
+          publicPage ? 'pb-8 md:pb-12' : 'pb-24 md:pb-12'
+        }`}
+      >
         <div key={location.pathname} className="animate-page-enter">
           <Outlet />
         </div>
       </main>
 
       {/* Mobile bottom nav */}
-      <nav
-        aria-label="Bottom navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-divider bg-surface"
-      >
-        <div className="flex items-center">
-          {primaryNavLinks.map(({ to, label: key, end }) => (
+      {!publicPage ? (
+        <nav
+          aria-label="Bottom navigation"
+          className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-5 border-t border-divider bg-surface-raised lg:hidden"
+        >
+          {primaryNavLinks.map(({ to, label: key, mobileLabel, icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex-1 min-h-[44px] flex flex-col items-center justify-center text-xs gap-0.5 relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                `relative flex min-h-[44px] flex-col items-center justify-center gap-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   isActive ? 'text-fg font-medium' : 'text-muted'
                 }`
               }
             >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 left-0 right-0 h-[2px] bg-accent"
-                    />
-                  )}
-                  <span
-                    key={`${labelStyle}-${key}`}
-                    className="animate-label-swap"
-                  >
-                    {label(key)}
-                  </span>
-                </>
-              )}
+              <NavigationIcon name={icon} />
+              <span>{mobileLabel === 'To Do' ? mobileLabel : label(key)}</span>
             </NavLink>
           ))}
-        </div>
-      </nav>
+        </nav>
+      ) : null}
       <GreekLexiconModal open={lexiconOpen} onClose={closeLexicon} />
       <IntroPopup
         open={introOpen}

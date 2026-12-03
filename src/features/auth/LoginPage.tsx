@@ -7,7 +7,7 @@ import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 
 const inputClass =
-  'h-12 w-full rounded-full border border-border-strong bg-bg px-5 text-sm text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+  'h-12 w-full rounded-lg border border-border-strong bg-bg px-5 text-sm text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
 function Spinner() {
   return (
@@ -148,11 +148,10 @@ export function LoginPage() {
           />
           {label('auth.ageGate')}
         </label>
-        <p className="flex min-h-[44px] items-center justify-center">
+        <p className="flex min-h-[44px] flex-wrap items-center justify-center gap-2">
           <Link to="/signup" className="inline-flex min-h-[44px] items-center px-2 underline">
             {label('auth.signup')}
           </Link>
-          <span aria-hidden="true"> · </span>
           <Link to="/privacy" className="inline-flex min-h-[44px] items-center px-2 underline">
             {label('settings.privacy')}
           </Link>

@@ -21,14 +21,24 @@ function renderRouter(initialEntry = '/', showIntro = false) {
 describe('AppShell navigation', () => {
   it('renders the five primary links in desktop and mobile navigation', () => {
     renderRouter('/')
-    const expectedLinks = [
+    const desktopLinks = [
       /Home|Agora/i,
       /Books|Bibliotheke/i,
       /Movies|Theatron/i,
       /Journal|Hypomnemata/i,
       /To Do and Timer|Ergon and Kairos/i,
     ]
-    for (const navName of ['Main navigation', 'Bottom navigation']) {
+    const mobileLinks = [
+      /Home|Agora/i,
+      /Books|Bibliotheke/i,
+      /Movies|Theatron/i,
+      /Journal|Hypomnemata/i,
+      /^To Do$/i,
+    ]
+    for (const [navName, expectedLinks] of [
+      ['Main navigation', desktopLinks],
+      ['Bottom navigation', mobileLinks],
+    ] as const) {
       const nav = within(screen.getByRole('navigation', { name: navName }))
       expect(nav.getAllByRole('link')).toHaveLength(5)
       for (const name of expectedLinks) {
@@ -38,6 +48,13 @@ describe('AppShell navigation', () => {
       expect(nav.queryByRole('link', { name: /^(Focus|Kairos)$/i })).toBeNull()
       expect(nav.queryByRole('link', { name: /Letters|Epistole/i })).toBeNull()
     }
+  })
+
+  it('hides both navigation regions on public pages', () => {
+    renderRouter('/login')
+
+    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Bottom navigation' })).toBeNull()
   })
 
   it('opens the Profile menu and navigates to Settings and Sign out', async () => {

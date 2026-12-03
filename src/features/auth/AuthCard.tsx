@@ -12,7 +12,7 @@ export function AuthCard({
   children: ReactNode
 }) {
   return (
-    <div className="max-w-[440px] w-full mx-auto p-10 bg-surface border border-border-strong rounded-3xl flex flex-col items-center">
+    <div className="mx-auto flex w-full max-w-[440px] flex-col items-center rounded-card border border-border-strong bg-surface p-8 md:p-10">
       <BrandMark />
       <div className="mt-4 text-center">
         <PageTitle>{title}</PageTitle>
