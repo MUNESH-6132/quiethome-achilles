@@ -25,14 +25,11 @@ export function Login() {
       className="flex min-h-screen items-center justify-center bg-bg px-5 py-12 text-fg"
     >
       <section className="w-full max-w-md rounded-2xl border border-border-strong bg-surface p-7 sm:p-10">
-        <p className="mb-8 text-base uppercase tracking-[0.24em] text-fg/75">
-          A practice of attention
+        <p className="mb-8 mt-6 text-base uppercase tracking-[0.24em] text-fg/75">
+          A PRACTICE OF ATTENTION
         </p>
-        <h1
-          className="mb-8 text-5xl leading-none"
-          style={{ fontFamily: '"Bebas Neue", sans-serif' }}
-        >
-          Sign in
+        <h1 className="mb-8 text-5xl leading-none font-bebas">
+          SIGN IN
         </h1>
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <label className="flex flex-col gap-2 text-base text-fg">
@@ -44,7 +41,7 @@ export function Login() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="min-h-12 w-full rounded-xl border border-transparent bg-fg/5 px-4 text-base text-fg focus:border-transparent focus:outline-none focus:ring-2 focus:ring-fg/20"
+              className="h-11 min-h-[44px] w-full rounded-xl border border-transparent bg-ink/5 px-4 text-base text-ink placeholder:text-ink/40 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ink/20"
             />
           </label>
           <label className="flex flex-col gap-2 text-base text-fg">
@@ -54,7 +51,7 @@ export function Login() {
               name="password"
               autoComplete="current-password"
               required
-              className="min-h-12 w-full rounded-xl border border-transparent bg-fg/5 px-4 text-base text-fg focus:border-transparent focus:outline-none focus:ring-2 focus:ring-fg/20"
+              className="h-11 min-h-[44px] w-full rounded-xl border border-transparent bg-ink/5 px-4 text-base text-ink placeholder:text-ink/40 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ink/20"
             />
           </label>
           <motion.button

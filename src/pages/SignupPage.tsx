@@ -73,10 +73,7 @@ export function SignupPage() {
         <p className="mb-8 mt-6 text-base uppercase tracking-[0.24em] text-fg/75">
           A PRACTICE OF ATTENTION
         </p>
-        <h1
-          className="mb-8 text-5xl leading-none"
-          style={{ fontFamily: '"Bebas Neue", sans-serif' }}
-        >
+        <h1 className="mb-8 text-5xl leading-none font-bebas">
           SIGN UP
         </h1>
 
