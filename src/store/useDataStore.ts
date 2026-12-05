@@ -79,32 +79,38 @@ export const useDataStore = create<DataState>()((set, get) => ({
   lastSyncedAt: null,
   setSyncStatus: (status) => set({ syncStatus: status }),
   fetchUserData: async (userId) => {
+    if (!userId) return
+
     if (!supabase) {
       set({ syncStatus: 'offline' })
       return
     }
 
     set({ syncStatus: 'syncing' })
-    const [books, movies, journals, tasks] = await Promise.all([
-      supabase.from('books').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
-      supabase.from('movies').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
-      supabase.from('journals').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
-      supabase.from('tasks').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
-    ])
+    try {
+      const [books, movies, journals, tasks] = await Promise.all([
+        supabase.from('books').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+        supabase.from('movies').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+        supabase.from('journals').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+        supabase.from('tasks').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+      ])
 
-    if (books.error || movies.error || journals.error || tasks.error) {
+      if (books.error || movies.error || journals.error || tasks.error) {
+        set({ syncStatus: 'error' })
+        return
+      }
+
+      set({
+        books: (books.data ?? []) as BookRow[],
+        movies: (movies.data ?? []) as MovieRow[],
+        journals: (journals.data ?? []) as JournalRow[],
+        tasks: (tasks.data ?? []) as TaskRow[],
+        syncStatus: 'synced',
+        lastSyncedAt: new Date().toISOString(),
+      })
+    } catch {
       set({ syncStatus: 'error' })
-      return
     }
-
-    set({
-      books: (books.data ?? []) as BookRow[],
-      movies: (movies.data ?? []) as MovieRow[],
-      journals: (journals.data ?? []) as JournalRow[],
-      tasks: (tasks.data ?? []) as TaskRow[],
-      syncStatus: 'synced',
-      lastSyncedAt: new Date().toISOString(),
-    })
   },
   syncBookUpsert: async (book) => {
     const isLocalCreate = !get().books.some((row) => row.id === book.id)

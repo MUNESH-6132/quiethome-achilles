@@ -1,7 +1,7 @@
 # STATE
 
 Phase: Release 1 (BetaAchilles) — READY FOR DEPLOYMENT.
-Current task: R1.0: Auth Wall Polish & Logic Fix.
+Current task: R1.0: Fix Auth Race Condition & Upgrade Onboarding.
 
 ## Done
 

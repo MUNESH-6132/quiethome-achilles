@@ -611,7 +611,7 @@ export function HomePage() {
                 ? { duration: 0 }
                 : { duration: 3, ease: 'easeInOut' }
             }
-            className="font-editorial text-base italic leading-relaxed text-fg/70"
+            className="font-editorial text-base italic leading-relaxed text-fg/70 break-words"
           >
             <p>“{dailyStoicQuote.text}”</p>
             <footer className="mt-2 text-sm not-italic text-muted">
