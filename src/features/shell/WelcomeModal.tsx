@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -40,6 +41,7 @@ export function WelcomeModal({
   journalCount: number
   onComplete: () => void
 }) {
+  const [step, setStep] = useState<1 | 2>(1)
   const isDemoMode = useAuthStore((state) => state.isDemoMode)
   const auth = useAuthOptional()
   const userId = auth?.user?.id
@@ -103,32 +105,63 @@ export function WelcomeModal({
           animate={{ y: 0, opacity: 1 }}
           exit={reducedMotion ? undefined : { y: '100%', opacity: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.3 }}
-          className="static m-0 w-full max-w-md rounded-2xl border border-line bg-surface p-6 md:p-8 md:rounded-3xl shadow-card"
+          className="static m-0 w-full max-w-md rounded-lg border border-hairline bg-warm-paper p-5 md:p-8 shadow-card"
         >
-          <div className="flex flex-col items-center gap-4 text-center">
-            <h2 className="font-bebas text-2xl md:text-[40px] tracking-wider text-fg">
-              WELCOME TO ACHILLES
-            </h2>
-            <p className="font-editorial text-base md:text-lg leading-relaxed text-fg/80 max-w-sm">
-              A quiet record of a life. Your sanctuary is ready.
-            </p>
-          </div>
-          <footer className="mt-8 flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={handleClassics}
-              className="min-h-11 w-full rounded-xl bg-ink text-base px-6 text-sm font-medium text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              Start with the Classics
-            </button>
-            <button
-              type="button"
-              onClick={handleCleanSlate}
-              className="min-h-11 w-full rounded-xl border border-line bg-transparent text-base px-6 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              Start with a Clean Slate
-            </button>
-          </footer>
+          {step === 1 ? (
+            <div className="flex flex-col items-center gap-4 text-center">
+              <p className="font-title text-sm uppercase tracking-wider text-charcoal/70">
+                A PRACTICE OF ATTENTION
+              </p>
+              <h2 className="font-bebas text-3xl md:text-5xl tracking-tight text-charcoal">
+                WELCOME TO ACHILLES
+              </h2>
+              <p className="font-quote text-base md:text-lg leading-relaxed text-charcoal max-w-sm">
+                A quiet record of a life. Your sanctuary is ready.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="mt-8 min-h-11 w-full rounded-md bg-charcoal text-warm-paper px-6 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                Begin
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <h2 className="font-title text-xl md:text-2xl tracking-tight text-charcoal">
+                HOW WOULD YOU LIKE TO BEGIN?
+              </h2>
+              <motion.button
+                type="button"
+                onClick={handleClassics}
+                className="p-5 flex flex-row items-center gap-4 rounded-md border border-hairline bg-warm-paper text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <span className="text-2xl">📚</span>
+                <div className="flex flex-col gap-1">
+                  <span className="font-title text-base font-semibold">Start with the Classics</span>
+                  <span className="text-xs text-charcoal/60">Meditations &amp; The Seventh Seal</span>
+                </div>
+              </motion.button>
+              <motion.button
+                type="button"
+                onClick={handleCleanSlate}
+                className="p-5 flex flex-row items-center gap-4 rounded-md border border-hairline bg-warm-paper text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <span className="text-2xl">📖</span>
+                <div className="flex flex-col gap-1">
+                  <span className="font-title text-base font-semibold">Start from Scratch</span>
+                  <span className="text-xs text-charcoal/60">A clean slate for your sanctuary</span>
+                </div>
+              </motion.button>
+              <p className="mt-2 text-xs text-center text-charcoal/50">
+                You can always add books and films later.
+              </p>
+            </div>
+          )}
         </motion.div>
       </motion.div>
     </AnimatePresence>

@@ -4,9 +4,9 @@ import { z } from 'zod'
 import type { BookRecord, BooksRepo, NewBookInput } from './booksRepo'
 import type { NewTitleInput, TitleRecord, TitlesRepo } from '../movies/titlesRepo'
 import { enqueueItem } from '../../shared/lib/offlineQueue'
-import { getSupabaseClient } from '../../shared/supabase/client'
 import { Button } from '../../shared/ui/Button'
 import { SegmentedControl } from '../../shared/ui/SegmentedControl'
+import { searchBooks } from '../../lib/openlibrary'
 
 const OFFLINE_NOTICE =
   'Saved on this device. We will find it when you are back online.'
@@ -17,10 +17,6 @@ const candidateSchema = z.object({
   creator: z.string().nullable(),
   year: z.number().int().nullable(),
   cover_id: z.string().nullable(),
-})
-
-const searchResponseSchema = z.object({
-  candidates: z.array(candidateSchema).max(10),
 })
 
 type Candidate = z.infer<typeof candidateSchema>
@@ -96,6 +92,7 @@ export function AddMediaModal({
   const [manualCreator, setManualCreator] = useState('')
   const [manualYear, setManualYear] = useState('')
   const [pasteText, setPasteText] = useState('')
+  const [selectedCover, setSelectedCover] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -121,7 +118,7 @@ export function AddMediaModal({
   }, [])
 
   useEffect(() => {
-    if (!open || tab !== 'search' || !online) return
+    if (!open || tab !== 'search') return
     const trimmed = query.trim()
     if (trimmed.length < 2) return
 
@@ -131,45 +128,37 @@ export function AddMediaModal({
       if (cancelled) return
       setSearching(true)
       setSearchError('')
+      setSelectedCover(null)
 
-      const client = getSupabaseClient()
-      if (!client) {
+      try {
+        const results = await searchBooks(trimmed)
+        if (cancelled) return
+        setResults(
+          results.map((r) => ({
+            external_id: r.key,
+            title: r.title,
+            creator: r.author_name ? r.author_name.join(', ') : null,
+            year: null,
+            cover_id: r.cover_i
+              ? `https://covers.openlibrary.org/b/id/${r.cover_i}-L.jpg`
+              : null,
+          })),
+        )
+      } catch {
         if (!cancelled) {
-          setSearchError('Search is unavailable. Add manually or paste a list.')
-          setSearching(false)
+          setSearchError('Search is currently unavailable. Please add manually.')
+          setResults([])
         }
-        return
+      } finally {
+        if (!cancelled) setSearching(false)
       }
-
-      const { data, error: invokeError } = await client.functions.invoke(
-        'media-search',
-        { body: { kind: kind === 'title' ? 'movie' : 'book', query: trimmed } },
-      )
-      if (cancelled) return
-      if (invokeError) {
-        setSearchError('Search is unavailable right now.')
-        setResults([])
-        setSearching(false)
-        return
-      }
-
-      const parsed = searchResponseSchema.safeParse(data)
-      if (!parsed.success) {
-        setSearchError('Search returned an unexpected response.')
-        setResults([])
-        setSearching(false)
-        return
-      }
-
-      setResults(parsed.data.candidates.slice(0, 5))
-      setSearching(false)
     }, 300)
 
     return () => {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [open, tab, query, online, kind])
+  }, [open, tab, query])
 
   if (!open) return null
 
@@ -182,6 +171,7 @@ export function AddMediaModal({
     setManualTitle('')
     setManualCreator('')
     setManualYear('')
+    setSelectedCover(null)
     setPasteText('')
     setSaving(false)
     setError('')
@@ -367,33 +357,13 @@ export function AddMediaModal({
   }
 
   async function addCandidate(candidate: Candidate) {
-    if (kind === 'title') {
-      await saveMedia({
-        client_id: newClientId(),
-        title: candidate.title,
-        creator: candidate.creator,
-        year: candidate.year,
-        status: 'watchlist',
-        source: 'search',
-        match_state: 'confirmed',
-        external_id: candidate.external_id,
-        cover_id: candidate.cover_id,
-        media_type: mediaType === 'series' ? 'tv' : 'movie',
-      })
-      return
-    }
-
-    await saveMedia({
-      client_id: newClientId(),
-      title: candidate.title,
-      creator: candidate.creator,
-      year: candidate.year,
-      status: 'want',
-      source: 'search',
-      match_state: 'confirmed',
-      external_id: candidate.external_id,
-      cover_id: candidate.cover_id,
-    })
+    setManualTitle(candidate.title)
+    setManualCreator(candidate.creator ?? '')
+    setSelectedCover(candidate.cover_id ?? null)
+    setTab('manual')
+    setQuery('')
+    setResults([])
+    setSearchError('')
   }
 
   return (
@@ -469,7 +439,7 @@ export function AddMediaModal({
         {tab === 'search' ? (
           <div role="tabpanel" className="mt-5 flex flex-col gap-4">
             <label htmlFor="book-search" className="text-sm font-medium text-fg">
-              {kind === 'title' ? 'Search movies and shows' : 'Search books'}
+              Search books
             </label>
             <input
               id="book-search"
@@ -483,15 +453,21 @@ export function AddMediaModal({
                   setResults([])
                   setSearching(false)
                   setSearchError('')
+                  setSelectedCover(null)
                 }
               }}
-              placeholder={kind === 'title' ? 'Title or creator' : 'Title or author'}
+              placeholder="Title or author"
               className="h-11 w-full rounded-xl border border-line bg-ink/10 px-4 text-ink placeholder:text-ink/40 focus:ring-1 focus:ring-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             />
-            {searching ? <p className="text-sm text-muted">Searching</p> : null}
+            {searching ? (
+              <div className="flex flex-col gap-3">
+                <div className="bg-ink/5 animate-pulse h-16 rounded-xl" />
+                <p className="text-sm text-muted">Searching</p>
+              </div>
+            ) : null}
             {searchError ? <p className="text-sm text-muted">{searchError}</p> : null}
             {results.length > 0 ? (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-2 max-h-64 overflow-y-auto">
                 {results.map((candidate) => (
                   <li key={candidate.external_id}>
                     <button
@@ -501,13 +477,42 @@ export function AddMediaModal({
                       className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-card border border-divider bg-surface-raised p-3 text-left text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                     >
                       <span>
-                        <span className="block font-medium">{candidate.title}</span>
-                        <span className="block text-xs text-muted">
-                          {candidate.creator ?? 'Unknown creator'}
-                          {candidate.year != null ? `, ${candidate.year}` : ''}
+                        {candidate.cover_id ? (
+                          <img
+                            src={candidate.cover_id}
+                            alt=""
+                            className="h-12 w-12 object-cover rounded-md bg-surface"
+                            onError={(e) => {
+                              e.currentTarget.className =
+                                'h-12 w-12 rounded-md bg-surface flex items-center justify-center text-xl text-muted'
+                              e.currentTarget.innerHTML = ''
+                              const initials = candidate.title
+                                .split(/\s+/)
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((w) => w[0]?.toUpperCase() ?? '')
+                                .join('')
+                              e.currentTarget.textContent = initials || '?'
+                            }}
+                          />
+                        ) : (
+                          <div className="h-12 w-12 rounded-md bg-surface flex items-center justify-center text-xl text-muted">
+                            {candidate.title
+                              .split(/\s+/)
+                              .filter(Boolean)
+                              .slice(0, 2)
+                              .map((w) => w[0]?.toUpperCase() ?? '')
+                              .join('') || '?'}
+                          </div>
+                        )}
+                        <span className="flex flex-col gap-1">
+                          <span className="block font-medium">{candidate.title}</span>
+                          <span className="block text-xs text-muted">
+                            {candidate.creator ?? 'Unknown creator'}
+                          </span>
                         </span>
                       </span>
-                      <span className="text-xs text-muted">Add</span>
+                      <span className="text-xs text-muted">Use</span>
                     </button>
                   </li>
                 ))}
@@ -553,6 +558,22 @@ export function AddMediaModal({
                 className="min-h-[44px] w-full rounded-card border border-border-strong bg-surface-raised px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               />
             </div>
+            {selectedCover ? (
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-medium text-fg">Cover</span>
+                <img
+                  src={selectedCover}
+                  alt="Cover preview"
+                  className="h-24 w-24 object-cover rounded-md border border-border-strong bg-surface"
+                  onError={(e) => {
+                    e.currentTarget.className =
+                      'h-24 w-24 rounded-md border border-border-strong bg-surface flex items-center justify-center text-xl text-muted'
+                    e.currentTarget.innerHTML = ''
+                    e.currentTarget.textContent = '?'
+                  }}
+                />
+              </div>
+            ) : null}
             <Button type="submit" disabled={saving} className="self-start">
               {kind === 'title' ? 'Add title' : 'Add book'}
             </Button>
