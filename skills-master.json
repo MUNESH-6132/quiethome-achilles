@@ -1,0 +1,9 @@
+{
+  "$schema": "https://skills-master.dev/schema/config.json",
+  "contentRef": "main",
+  "targets": [
+    "copilot"
+  ],
+  "paths": {},
+  "commit": true
+}

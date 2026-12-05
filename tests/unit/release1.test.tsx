@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
 import { ThemeProvider } from '../../src/app/ThemeContext'
@@ -26,15 +26,25 @@ describe('Release 1 pages', () => {
 
     const readingHeading = await screen.findByRole('heading', { name: 'Currently Reading' })
     const watchlistHeading = screen.getByRole('heading', { name: 'Watchlist' })
-    expect(screen.getByRole('heading', { name: 'Timeline' })).toBeTruthy()
-    expect(readingHeading.closest('section')?.className).toContain('lg:col-span-5')
-    expect(watchlistHeading.closest('section')?.className).toContain('lg:col-span-7')
+    const timelineHeading = screen.getByRole('heading', { name: 'Timeline' })
+    expect(readingHeading.closest('section')).toBe(
+      screen.getByRole('region', { name: 'Currently Reading' }),
+    )
+    expect(watchlistHeading.closest('section')).toBe(
+      screen.getByRole('region', { name: 'Watchlist' }),
+    )
+    expect(timelineHeading.closest('section')).toBe(
+      screen.getByRole('region', { name: 'Timeline' }),
+    )
     expect(document.querySelector('img[src^="http"]')).toBeNull()
   })
 
-  it('renders Settings export and delete actions', () => {
+  it('renders Settings export and delete actions', async () => {
     renderPage(<SettingsPage />)
 
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Export JSON' })).not.toBeDisabled()
+    })
     expect(screen.getByRole('button', { name: 'Export JSON' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Delete account' })).toBeTruthy()
   })

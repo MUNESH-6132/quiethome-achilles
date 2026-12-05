@@ -60,9 +60,9 @@ describe('PageTitle', () => {
     expect(container.querySelector('h1')!.className).toMatch(/font-display/)
   })
 
-  it('applies text-[40px] class', () => {
+  it('uses the 32px mobile display size', () => {
     const { container } = render(<PageTitle>Section</PageTitle>)
-    expect(container.querySelector('h1')!.className).toMatch(/text-\[40px\]/)
+    expect(container.querySelector('h1')!.className).toMatch(/text-\[32px\]/)
   })
 
   it('does not uppercase', () => {

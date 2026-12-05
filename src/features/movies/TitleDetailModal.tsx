@@ -34,7 +34,7 @@ function TitlePoster({
 
   return (
     <div
-      className={`overflow-hidden rounded-card border border-divider bg-surface-raised ${className}`}
+      className={`overflow-hidden rounded-card border border-divider bg-surface-raised shadow-cover ring-1 ring-inset ring-fg/15 ${className}`}
     >
       {src && !failed ? (
         <img

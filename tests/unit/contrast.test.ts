@@ -33,7 +33,7 @@ function contrast(hex1: string, hex2: string): number {
 
 function extractSection(block: string): Record<string, string> {
   const tokens: Record<string, string> = {}
-  const re = /--([a-z][a-z0-9-]*):\s*(#[0-9a-fA-F]{3,8})\s*;/g
+  const re = /--([a-z][a-z0-9-]*):\s*([^;]+);/g
   let m: RegExpExecArray | null
   while ((m = re.exec(block)) !== null) {
     const key = m[1]
@@ -54,21 +54,22 @@ const light = lightMatch?.[1] ? extractSection(lightMatch[1]) : {}
 function tok(map: Record<string, string>, key: string): string {
   const v = map[key]
   if (!v) throw new Error(`Token --${key} not found`)
-  return v
+  const alias = v.match(/^var\(--([a-z][a-z0-9-]*)\)$/)
+  return alias?.[1] ? tok(map, alias[1]) : v
 }
 
-describe('contrast: warm dark tokens are pinned', () => {
+describe('contrast: dark tokens are pinned', () => {
   const expected: Record<string, string> = {
-    bg: '#100F0E',
-    surface: '#181614',
-    'surface-raised': '#211E1B',
-    fg: '#ECE7DF',
+    bg: '#121316',
+    surface: '#1C1D21',
+    'surface-raised': '#26272C',
+    fg: '#FBF9F5',
     muted: '#A39C90',
     'border-strong': '#7A7368',
-    divider: '#2E2A26',
-    accent: '#B3121B',
-    'accent-fg': '#FFFFFF',
-    'accent-text': '#E5484D',
+    divider: 'rgba(251, 249, 245, 0.15)',
+    accent: '#E5484D',
+    'accent-fg': '#100F0E',
+    'accent-text': '#F05A60',
   }
 
   it.each(Object.entries(expected))('--%s is %s', (key, value) => {

@@ -149,6 +149,9 @@ describe('todo timer UI', () => {
       'aria-pressed',
       'true',
     )
+    expect(screen.getByRole('button', { name: 'Meditations' })).toHaveTextContent(
+      '@Meditations',
+    )
     expect(screen.getByRole('button', { name: 'The Seventh Seal' })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -174,6 +177,16 @@ describe('todo timer UI', () => {
     expect(screen.getByText('Completed')).toBeTruthy()
   })
 
+  it('completes a task with its leading circle control', async () => {
+    const { repo, completeTask } = makeRepo([makeTask('task-1', 'Read ten pages')])
+    await renderPage(repo)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Read ten pages' }))
+
+    expect(completeTask).toHaveBeenCalledWith('task-1')
+    expect(screen.getByRole('button', { name: 'Read ten pages completed' })).toBeDisabled()
+  })
+
   it('edits a task title and details', async () => {
     const { repo, updateTask } = makeRepo([
       makeTask('task-1', 'Read ten pages', 'A chapter before bed.'),
@@ -190,6 +203,7 @@ describe('todo timer UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await flush()
 
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(updateTask).toHaveBeenCalledWith('task-1', {
       title: 'Read twenty pages',
       details: 'Two chapters before bed.',

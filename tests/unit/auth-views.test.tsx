@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ThemeProvider } from '../../src/app/ThemeContext'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
 import { AuthProvider, useAuth } from '../../src/app/AuthContext'
-import { LoginPage } from '../../src/features/auth/LoginPage'
+import { Login } from '../../src/pages/Login'
 import { SignupPage } from '../../src/features/auth/SignupPage'
 import { LegalPage } from '../../src/features/legal/LegalPage'
 
@@ -16,7 +16,7 @@ function DemoFlag() {
 function renderAt(path: string) {
   const memRouter = createMemoryRouter(
     [
-      { path: '/login', element: <LoginPage /> },
+      { path: '/login', element: <Login /> },
       { path: '/signup', element: <SignupPage /> },
       { path: '/privacy', element: <LegalPage kind="privacy" /> },
       { path: '/terms', element: <LegalPage kind="terms" /> },

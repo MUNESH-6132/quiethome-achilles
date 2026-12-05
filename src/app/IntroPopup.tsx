@@ -33,39 +33,51 @@ export function IntroPopup({
         open
         aria-modal="true"
         aria-labelledby="intro-title"
-        className="m-0 w-full max-w-md rounded-card border border-border-strong bg-surface p-6 text-fg"
+        className="m-0 w-full max-w-2xl rounded-card border border-divider bg-surface p-6 text-fg sm:p-8"
       >
         <div className="mb-6">
           <BrandMark />
         </div>
-        <h2 id="intro-title" className="text-xl font-semibold">
+        <h2 id="intro-title" className="text-2xl font-semibold">
           {label('intro.title')}
         </h2>
-        <div className="mt-6 grid grid-cols-2 gap-4">
+        <p className="mt-2 max-w-prose text-sm leading-6 text-muted">
+          This archive is built for quiet focus. Choose whether your navigation uses
+          the classic Greek titles or plain functional labels. You can switch
+          anytime in Settings.
+        </p>
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(['plain', 'greek'] as const).map((style) => (
             <button
               key={style}
               type="button"
               aria-pressed={labelStyle === style}
               onClick={() => chooseStyle(style)}
-              className={`min-h-[96px] rounded-card border p-4 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+              className={`flex min-h-32 flex-col items-start gap-2 rounded-card border p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 labelStyle === style
                   ? 'border-accent text-fg'
                   : 'border-border-strong text-muted'
               }`}
             >
-              {label(`label.${style}`)}
+              <span className="text-base font-semibold text-fg">
+                {style === 'greek' ? 'Greek titles' : 'Plain titles'}
+              </span>
+              <span className="text-xs leading-5 text-muted">
+                {style === 'greek'
+                  ? 'The Citadel, Library, Screening Room, Ledger, Focus'
+                  : 'Home, Books, Movies and Series, Journal, To Do and Timer'}
+              </span>
             </button>
           ))}
         </div>
-        <div className="mt-6 flex flex-col gap-3">
-          <Button variant="accent" className="w-full" onClick={finish}>
-            {label('action.continue')}
-          </Button>
-          <Button variant="outline" className="w-full" onClick={finish}>
+        <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4">
+          <Button variant="outline" onClick={finish}>
             {label('intro.skip')}
           </Button>
-        </div>
+          <Button variant="primary" onClick={finish}>
+            Begin 3-step setup
+          </Button>
+        </footer>
       </dialog>
     </div>
   )

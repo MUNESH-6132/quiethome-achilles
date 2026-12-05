@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { getSupabaseClient } from '../../shared/supabase/client'
 import { createBooksRepo } from '../books/booksRepo'
 import { createTitlesRepo } from '../movies/titlesRepo'
+import { DEMO_USER_ID } from '../../data/demoData'
+import { useAuthStore } from '../../store/useAuthStore'
 
 export const todoLinkedRefSchema = z.object({
   kind: z.enum(['book', 'title']),
@@ -106,13 +108,16 @@ function updatePatch(input: TodoTaskUpdate): Record<string, unknown> {
 
 export function createTodoRepo({
   mode,
-  userId,
+  userId: requestedUserId,
 }: {
   mode: 'demo' | 'authenticated'
   userId: string
 }): TodoRepo {
-  const booksRepo = createBooksRepo({ mode, userId })
-  const titlesRepo = createTitlesRepo({ mode, userId })
+  const isDemoMode = useAuthStore.getState().isDemoMode
+  const userId = isDemoMode ? DEMO_USER_ID : requestedUserId
+  const effectiveMode = isDemoMode ? 'demo' : mode
+  const booksRepo = createBooksRepo({ mode: effectiveMode, userId })
+  const titlesRepo = createTitlesRepo({ mode: effectiveMode, userId })
 
   async function listMentions(): Promise<TodoLinkedRef[]> {
     const [books, titles] = await Promise.all([booksRepo.list(), titlesRepo.list()])
@@ -126,7 +131,7 @@ export function createTodoRepo({
     ]
   }
 
-  if (mode === 'demo') {
+  if (effectiveMode === 'demo') {
     return {
       async listTasks() {
         return [...(demoTasks.get(userId) ?? [])]

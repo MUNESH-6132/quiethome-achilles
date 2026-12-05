@@ -6,6 +6,7 @@ import type { NewTitleInput, TitleRecord, TitlesRepo } from '../movies/titlesRep
 import { enqueueItem } from '../../shared/lib/offlineQueue'
 import { getSupabaseClient } from '../../shared/supabase/client'
 import { Button } from '../../shared/ui/Button'
+import { SegmentedControl } from '../../shared/ui/SegmentedControl'
 
 const OFFLINE_NOTICE =
   'Saved on this device. We will find it when you are back online.'
@@ -24,11 +25,17 @@ const searchResponseSchema = z.object({
 
 type Candidate = z.infer<typeof candidateSchema>
 type Tab = 'search' | 'manual' | 'paste'
+type MediaType = 'movie' | 'series'
 
 const tabs: { value: Tab; label: string }[] = [
   { value: 'search', label: 'Search' },
   { value: 'manual', label: 'Manual Entry' },
   { value: 'paste', label: 'Paste List' },
+]
+
+const mediaTypeOptions: { value: MediaType; label: string }[] = [
+  { value: 'movie', label: 'Movie' },
+  { value: 'series', label: 'Series' },
 ]
 
 function newClientId() {
@@ -65,6 +72,7 @@ export function AddMediaModal({
   onAdded,
   onTitleAdded,
   kind = 'book',
+  defaultMediaType = 'movie',
 }: {
   open: boolean
   onClose: () => void
@@ -74,6 +82,7 @@ export function AddMediaModal({
   kind?: 'book' | 'title'
   onAdded?: (book: BookRecord) => void
   onTitleAdded?: (title: TitleRecord) => void
+  defaultMediaType?: MediaType
 }) {
   const [tab, setTab] = useState<Tab>('search')
   const [online, setOnline] = useState(
@@ -90,6 +99,8 @@ export function AddMediaModal({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [mediaTypeOverride, setMediaTypeOverride] = useState<MediaType | null>(null)
+  const mediaType = mediaTypeOverride ?? defaultMediaType
 
   useEffect(() => {
     function goOnline() {
@@ -175,6 +186,7 @@ export function AddMediaModal({
     setSaving(false)
     setError('')
     setNotice('')
+    setMediaTypeOverride(null)
   }
 
   function closeModal() {
@@ -249,7 +261,7 @@ export function AddMediaModal({
         status: 'watchlist',
         source: 'import',
         match_state: 'pending',
-        media_type: 'movie',
+        media_type: mediaType === 'series' ? 'tv' : 'movie',
       } satisfies NewTitleInput
     }
 
@@ -288,7 +300,7 @@ export function AddMediaModal({
         title,
         creator: manualCreator.trim() || null,
         year,
-        media_type: 'movie',
+        media_type: mediaType === 'series' ? 'tv' : 'movie',
         status: 'watchlist',
         source: 'manual',
         match_state: 'none',
@@ -361,12 +373,12 @@ export function AddMediaModal({
         title: candidate.title,
         creator: candidate.creator,
         year: candidate.year,
-        media_type: 'movie',
         status: 'watchlist',
         source: 'search',
         match_state: 'confirmed',
         external_id: candidate.external_id,
         cover_id: candidate.cover_id,
+        media_type: mediaType === 'series' ? 'tv' : 'movie',
       })
       return
     }
@@ -401,7 +413,7 @@ export function AddMediaModal({
           <span aria-hidden="true">X</span>
         </Button>
 
-        <h2 id="add-media-title" className="pr-10 text-2xl font-semibold text-fg">
+        <h2 id="add-media-title" className="pr-10 font-bebas text-3xl text-ink">
           {kind === 'title' ? 'Add Title' : 'Add Book'}
         </h2>
 
@@ -419,14 +431,25 @@ export function AddMediaModal({
               }}
               className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 tab === item.value
-                  ? 'bg-fg text-bg'
-                  : 'bg-transparent text-muted hover:text-fg'
+                  ? 'bg-ink text-bg'
+                  : 'bg-transparent text-ink/60 hover:text-ink'
               }`}
             >
               {item.label}
             </button>
           ))}
         </div>
+
+        {kind === 'title' ? (
+          <div className="mt-4">
+            <SegmentedControl
+              aria-label="Media type"
+              options={mediaTypeOptions}
+              value={mediaType}
+              onChange={setMediaTypeOverride}
+            />
+          </div>
+        ) : null}
 
         {!online ? (
           <output className="mt-4 block rounded-card border border-divider bg-surface-raised p-3 text-sm text-muted">
@@ -463,7 +486,7 @@ export function AddMediaModal({
                 }
               }}
               placeholder={kind === 'title' ? 'Title or creator' : 'Title or author'}
-              className="min-h-[44px] w-full rounded-card border border-border-strong bg-surface-raised px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+              className="h-11 w-full rounded-xl border border-line bg-ink/10 px-4 text-ink placeholder:text-ink/40 focus:ring-1 focus:ring-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             />
             {searching ? <p className="text-sm text-muted">Searching</p> : null}
             {searchError ? <p className="text-sm text-muted">{searchError}</p> : null}

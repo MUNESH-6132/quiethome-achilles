@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import { z } from 'zod'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useLabelStyle } from '../../app/LabelStyleContext'
+import type { LabelStyle } from '../../app/LabelStyleContext'
 import { useTheme } from '../../app/ThemeContext'
+import type { Theme } from '../../app/ThemeContext'
 import { useLabel } from '../../i18n/useLabel'
 import { Button } from '../../shared/ui/Button'
 import { PageTitle } from '../../shared/ui/PageTitle'
-import { SegmentedControl } from '../../shared/ui/SegmentedControl'
 import { StateView } from '../../shared/ui/StateView'
 import { createBooksRepo, bookRecordSchema } from '../books/booksRepo'
 import { createFocusRepo, focusSessionSchema } from '../focus/focusRepo'
 import { createJournalRepo, journalEntrySchema } from '../journal/journalRepo'
 import { createTitlesRepo, titleRecordSchema } from '../movies/titlesRepo'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { useAuthStore } from '../../store/useAuthStore'
 
 const archiveSchema = z.object({
   version: z.literal(1),
@@ -27,11 +30,68 @@ const archiveSchema = z.object({
 type Archive = z.infer<typeof archiveSchema>
 type ArchiveState = 'loading' | 'empty' | 'populated' | 'error'
 
+function SettingsSegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  groupId,
+}: {
+  options: { label: string; value: T }[]
+  value: T
+  onChange: (value: T) => void
+  ariaLabel: string
+  groupId: string
+}) {
+  const reducedMotion = useReducedMotion() ?? false
+
+  return (
+    <LayoutGroup id={groupId}>
+      <div role="radiogroup" aria-label={ariaLabel} className="flex w-fit rounded-lg bg-fg/5 p-1">
+        {options.map((option) => {
+          const isSelected = option.value === value
+          return (
+            <label
+              key={option.value}
+              className="relative inline-flex cursor-pointer rounded-md"
+            >
+              <input
+                type="radio"
+                name={groupId}
+                value={option.value}
+                checked={isSelected}
+                onChange={() => onChange(option.value)}
+                className="peer sr-only"
+              />
+              <span
+                className={`relative inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                  isSelected ? 'text-bg' : 'text-muted hover:text-fg'
+                }`}
+              >
+                {isSelected ? (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId="toggle-bg"
+                    className="absolute inset-0 rounded-md bg-fg"
+                    transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+                  />
+                ) : null}
+                <span className="relative z-10">{option.label}</span>
+              </span>
+            </label>
+          )
+        })}
+      </div>
+    </LayoutGroup>
+  )
+}
+
 export function SettingsPage() {
   const label = useLabel()
   const { theme, setTheme } = useTheme()
   const { labelStyle, setLabelStyle, openLexicon } = useLabelStyle()
   const auth = useAuthOptional()
+  const isDemoMode = useAuthStore((state) => state.isDemoMode)
   const navigate = useNavigate()
   const userId = auth?.user?.id ?? auth?.demoUser?.id ?? 'demo-user'
   const mode = auth?.session ? 'authenticated' : 'demo'
@@ -48,6 +108,14 @@ export function SettingsPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const appearanceOptions: { label: string; value: Theme }[] = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+  ]
+  const labelStyleOptions: { label: string; value: LabelStyle }[] = [
+    { value: 'plain', label: 'Plain' },
+    { value: 'greek', label: 'Greek' },
+  ]
 
   useEffect(() => {
     let cancelled = false
@@ -218,6 +286,11 @@ export function SettingsPage() {
   }
 
   async function confirmDeleteAccount() {
+    if (isDemoMode) {
+      setDeleteOpen(false)
+      return
+    }
+
     setDeleteBusy(true)
     setDeleteError('')
     try {
@@ -237,17 +310,26 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageTitle>{label('nav.settings')}</PageTitle>
+    <div className="mx-auto max-w-2xl space-y-8">
+      <header className="border-b border-divider pb-4">
+          <p className="mb-1 text-xs uppercase tracking-widest text-muted">Preferences</p>
+          <PageTitle>{label('nav.settings')}</PageTitle>
+      </header>
+
+      <Button
+        variant="outline"
+        className="rounded-xl border-divider hover:bg-fg/5"
+        onClick={() => window.dispatchEvent(new Event('achilles:open-whats-new'))}
+      >
+        View What&apos;s New
+      </Button>
 
       <section className="rounded-card border border-divider bg-surface p-5">
         <h2 className="mb-4 text-xl font-semibold text-fg">Appearance</h2>
-        <SegmentedControl
-          aria-label="Appearance"
-          options={[
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]}
+        <SettingsSegmentedControl<Theme>
+          ariaLabel="Appearance"
+          groupId="appearance"
+          options={appearanceOptions}
           value={theme}
           onChange={setTheme}
         />
@@ -255,12 +337,10 @@ export function SettingsPage() {
 
       <section className="rounded-card border border-divider bg-surface p-5">
         <h2 className="mb-4 text-xl font-semibold text-fg">Label style</h2>
-        <SegmentedControl
-          aria-label="Label style"
-          options={[
-            { value: 'plain', label: 'Plain' },
-            { value: 'greek', label: 'Greek' },
-          ]}
+        <SettingsSegmentedControl<LabelStyle>
+          ariaLabel="Label style"
+          groupId="label-style"
+          options={labelStyleOptions}
           value={labelStyle}
           onChange={setLabelStyle}
         />
@@ -305,7 +385,7 @@ export function SettingsPage() {
         <div className="flex flex-wrap gap-3">
           <Button
             variant="outline"
-            className="min-h-[44px]"
+            className="rounded-xl border-divider hover:bg-fg/5"
             disabled={!archive || archiveState === 'loading'}
             onClick={exportArchive}
           >
@@ -313,7 +393,7 @@ export function SettingsPage() {
           </Button>
           <Button
             variant="outline"
-            className="min-h-[44px]"
+            className="rounded-xl border-divider hover:bg-fg/5"
             disabled={archiveState === 'loading'}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -335,6 +415,7 @@ export function SettingsPage() {
         ) : null}
       </section>
 
+      {!isDemoMode ? (
       <section className="flex flex-col gap-3 rounded-card border border-divider bg-surface p-5">
         <h2 className="text-xl font-semibold text-fg">Delete Account</h2>
         <p className="max-w-prose text-sm text-muted">
@@ -356,6 +437,7 @@ export function SettingsPage() {
           </p>
         ) : null}
       </section>
+      ) : null}
 
       {deleteOpen ? (
         <dialog

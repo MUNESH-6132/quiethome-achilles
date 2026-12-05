@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { enqueueItem } from '../../shared/lib/offlineQueue'
 import type { OfflineMediaItem } from '../../shared/lib/offlineQueue'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { DEMO_USER_ID, demoData } from '../../data/demoData'
+import { useAuthStore } from '../../store/useAuthStore'
 
 const sourceSchema = z.enum(['manual', 'search', 'import'])
 const matchStateSchema = z.enum(['none', 'pending', 'suggested', 'confirmed', 'kept'])
@@ -99,23 +101,14 @@ function writeDemoActivity(userId: string, type: string, refId: string, summary:
 }
 
 function seedDemoBooks(userId: string): BookRecord[] {
+  const authState = useAuthStore.getState()
+  if (authState.isDemoMode && userId === DEMO_USER_ID) {
+    return authState.demoData.books
+  }
+
   const existing = demoStore.get(userId)
   if (existing) return existing
-  const seeded: BookRecord[] = [
-    {
-      id: '00000000-0000-4000-8000-000000000101',
-      user_id: userId,
-      client_id: '00000000-0000-4000-8000-000000000101',
-      title: 'Meditations',
-      creator: 'Marcus Aurelius',
-      year: 180,
-      status: 'reading',
-      source: 'manual',
-      match_state: 'none',
-      external_id: null,
-      cover_id: null,
-    },
-  ]
+  const seeded = demoData.books.map((book) => ({ ...book, user_id: userId }))
   demoStore.set(userId, seeded)
   return seeded
 }
@@ -181,12 +174,15 @@ function toBookRowPatch(updates: BookUpdate): Record<string, unknown> {
 
 export function createBooksRepo({
   mode,
-  userId,
+  userId: requestedUserId,
 }: {
   mode: RepoMode
   userId: string
 }): FullBooksRepo {
-  if (mode === 'demo') {
+  const isDemoMode = useAuthStore.getState().isDemoMode
+  const userId = isDemoMode ? DEMO_USER_ID : requestedUserId
+
+  if (mode === 'demo' || isDemoMode) {
     return {
       async list() {
         return [...seedDemoBooks(userId)]

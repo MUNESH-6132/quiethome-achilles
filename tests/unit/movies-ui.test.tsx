@@ -109,7 +109,7 @@ describe('MoviesPage', () => {
     expect(screen.getByRole('tab', { name: 'Watched' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'All' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mark watched' })).toBeTruthy()
-    expect(screen.getByText('The Seventh Seal')).toBeTruthy()
+    expect(screen.getAllByText('The Seventh Seal')).toHaveLength(2)
     expect(screen.queryByText('The Bear')).toBeNull()
     expect(screen.getByRole('button', { name: 'Mark watched' }).className).toContain(
       'min-h-[44px]',

@@ -1,6 +1,13 @@
 import { test, expect } from '@playwright/test'
 
 test.describe('Auth', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('introSeen', '1')
+      localStorage.setItem('setupDone', '1')
+    })
+  })
+
   test.describe('login page', () => {
     test('shows BrandMark, PageTitle, email and password inputs', async ({ page }) => {
       await page.goto('/login')
@@ -61,17 +68,10 @@ test.describe('Auth', () => {
   })
 
   test.describe('onboarding', () => {
-    test('steps through all 3 questions and Enter Sanctuary reaches /', async ({
-      page,
-    }) => {
+    test('redirects unauthenticated visitors to sign in', async ({ page }) => {
       await page.goto('/onboarding')
-      await expect(page.getByText('What deserves your attention today?')).toBeVisible()
-      await page.getByRole('button', { name: 'Continue' }).click()
-      await expect(page.getByText('Choose your sanctuary aesthetic')).toBeVisible()
-      await page.getByRole('button', { name: 'Continue' }).click()
-      await expect(page.getByText('Select your vocabulary style')).toBeVisible()
-      await page.getByRole('button', { name: 'Enter Sanctuary' }).click()
-      await expect(page).toHaveURL('/')
+      await expect(page).toHaveURL('/login')
+      await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     })
   })
 })

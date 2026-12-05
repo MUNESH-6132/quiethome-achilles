@@ -4,61 +4,58 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ThemeProvider } from '../../src/app/ThemeContext'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
 import { routes } from '../../src/app/router'
+import { useAuthStore } from '../../src/store/useAuthStore'
+import { currentVersion } from '../../src/data/releaseNotes'
 
-function renderRouter(initialEntry = '/', showIntro = false) {
+async function renderRouter(initialEntry = '/', showIntro = false) {
   localStorage.setItem('introSeen', showIntro ? '0' : '1')
   localStorage.setItem('setupDone', showIntro ? '0' : '1')
+  localStorage.setItem('achilles_last_seen_version', currentVersion)
+  if (initialEntry === '/login' || initialEntry === '/signup') {
+    useAuthStore.getState().logout()
+  } else {
+    useAuthStore.getState().loginDemo()
+  }
   const memRouter = createMemoryRouter(routes, { initialEntries: [initialEntry] })
-  return { memRouter, ...render(
+  const rendered = render(
     <ThemeProvider>
       <LabelStyleProvider>
         <RouterProvider router={memRouter} />
       </LabelStyleProvider>
     </ThemeProvider>
-  )}
+  )
+  await act(async () => {
+    await Promise.resolve()
+  })
+  return { memRouter, ...rendered }
 }
 
 describe('AppShell navigation', () => {
-  it('renders the five primary links in desktop and mobile navigation', () => {
-    renderRouter('/')
-    const desktopLinks = [
-      /Home|Agora/i,
-      /Books|Bibliotheke/i,
-      /Movies|Theatron/i,
-      /Journal|Hypomnemata/i,
-      /To Do and Timer|Ergon and Kairos/i,
-    ]
-    const mobileLinks = [
-      /Home|Agora/i,
-      /Books|Bibliotheke/i,
-      /Movies|Theatron/i,
-      /Journal|Hypomnemata/i,
-      /^To Do$/i,
-    ]
-    for (const [navName, expectedLinks] of [
-      ['Main navigation', desktopLinks],
-      ['Bottom navigation', mobileLinks],
-    ] as const) {
-      const nav = within(screen.getByRole('navigation', { name: navName }))
-      expect(nav.getAllByRole('link')).toHaveLength(5)
-      for (const name of expectedLinks) {
-        expect(nav.getByRole('link', { name })).toBeTruthy()
-      }
-      expect(nav.queryByRole('link', { name: /Habits|Askesis/i })).toBeNull()
-      expect(nav.queryByRole('link', { name: /^(Focus|Kairos)$/i })).toBeNull()
-      expect(nav.queryByRole('link', { name: /Letters|Epistole/i })).toBeNull()
+  it('renders the five primary links in the responsive FloatingDock', async () => {
+    await renderRouter('/')
+    const dock = within(screen.getByRole('navigation', { name: 'Primary navigation' }))
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+    expect(dock.getAllByRole('link')).toHaveLength(5)
+    for (const name of [
+      /Home/i,
+      /Books/i,
+      /Movies and Series/i,
+      /Journal/i,
+      /To Do and Timer/i,
+    ]) {
+      expect(dock.getByRole('link', { name })).toBeTruthy()
     }
   })
 
-  it('hides both navigation regions on public pages', () => {
-    renderRouter('/login')
+  it('hides both navigation regions on public pages', async () => {
+    await renderRouter('/login')
 
     expect(screen.queryByRole('navigation', { name: 'Main navigation' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Bottom navigation' })).toBeNull()
   })
 
   it('opens the Profile menu and navigates to Settings and Sign out', async () => {
-    const { memRouter } = renderRouter('/')
+    const { memRouter } = await renderRouter('/')
     const profileButton = screen.getAllByRole('button', { name: 'Profile' })[0]!
     expect(profileButton.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(profileButton)
@@ -70,63 +67,61 @@ describe('AppShell navigation', () => {
     await waitFor(() => expect(memRouter.state.location.pathname).toBe('/login'))
   })
 
-  it('allows the intro popup to be skipped', () => {
-    renderRouter('/', true)
-    expect(screen.getByRole('heading', { name: 'Choose your words' })).toBeTruthy()
+  it('allows the intro popup to be skipped', async () => {
+    await renderRouter('/', true)
+    expect(screen.getByRole('heading', { name: 'Choose how your archive speaks' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Skip intro' }))
     expect(localStorage.getItem('introSeen')).toBe('1')
-    expect(screen.getByRole('heading', { name: 'Make it yours' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Three quiet anchors' })).toBeTruthy()
   })
 
-  it('Theme toggle updates data-theme on documentElement', () => {
-    renderRouter('/')
-    const toggleBtn = screen.getAllByRole('button', { name: /Light|Dark/i })[0]!
+  it('appearance can be changed from Settings', async () => {
+    localStorage.setItem('theme', 'dark')
+    await renderRouter('/settings')
     expect(document.documentElement.dataset.theme).toBe('dark')
-    fireEvent.click(toggleBtn)
-    expect(document.documentElement.dataset.theme).toBe('light')
-    fireEvent.click(toggleBtn)
-    expect(document.documentElement.dataset.theme).toBe('dark')
+    fireEvent.click(await screen.findByRole('radio', { name: /Light/i }))
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('light'))
   })
 
-  it('LabelStyle toggle switches Home label to Agora (greek)', () => {
-    renderRouter('/settings')
-    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+  it('LabelStyle toggle switches Home label to Agora (greek)', async () => {
+    await renderRouter('/settings')
+    const greekRadio = await screen.findByRole('radio', { name: /Greek/i })
     fireEvent.click(greekRadio)
-    renderRouter('/')
-    expect(screen.getAllByText('Agora').length).toBeGreaterThan(0)
+    await renderRouter('/')
+    expect(await screen.findAllByText('Agora')).not.toHaveLength(0)
   })
 
-  it('first switch to greek auto-opens the lexicon modal', () => {
+  it('first switch to greek auto-opens the lexicon modal', async () => {
     localStorage.clear()
-    renderRouter('/settings')
-    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+    await renderRouter('/settings')
+    const greekRadio = await screen.findByRole('radio', { name: /Greek/i })
     fireEvent.click(greekRadio)
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
-  it('closing the modal persists greekLexiconSeen', () => {
+  it('closing the modal persists greekLexiconSeen', async () => {
     localStorage.clear()
-    renderRouter('/settings')
-    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+    await renderRouter('/settings')
+    const greekRadio = await screen.findByRole('radio', { name: /Greek/i })
     fireEvent.click(greekRadio)
     const closeBtn = screen.getByRole('button', { name: /Close/i })
     fireEvent.click(closeBtn)
     expect(localStorage.getItem('greekLexiconSeen')).toBe('1')
   })
 
-  it('does not auto-reopen after seen', () => {
+  it('does not auto-reopen after seen', async () => {
     localStorage.setItem('greekLexiconSeen', '1')
     localStorage.setItem('labelStyle', 'plain')
-    renderRouter('/settings')
-    const greekRadio = screen.getByRole('radio', { name: /Greek/i })
+    await renderRouter('/settings')
+    const greekRadio = await screen.findByRole('radio', { name: /Greek/i })
     fireEvent.click(greekRadio)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('lexicon opens and renders all 10 index entries', () => {
+  it('lexicon opens and renders all 10 index entries', async () => {
     localStorage.setItem('greekLexiconSeen', '1')
-    renderRouter('/settings')
-    fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
+    await renderRouter('/settings')
+    fireEvent.click(await screen.findByRole('button', { name: /View Greek Lexicon/i }))
     expect(screen.getByRole('dialog')).toBeTruthy()
     for (const name of [
       'Agora',
@@ -144,10 +139,10 @@ describe('AppShell navigation', () => {
     }
   })
 
-  it('clicking an index button opens the detail view with its 3 actions', () => {
+  it('clicking an index button opens the detail view with its 3 actions', async () => {
     localStorage.setItem('greekLexiconSeen', '1')
-    renderRouter('/settings')
-    fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
+    await renderRouter('/settings')
+    fireEvent.click(await screen.findByRole('button', { name: /View Greek Lexicon/i }))
     const indexBtn = screen
       .getAllByRole('button')
       .find((b) => b.textContent?.trim() === 'BibliothekeBooks')
@@ -158,10 +153,10 @@ describe('AppShell navigation', () => {
     expect(actions.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('close button dismisses the modal', () => {
+  it('close button dismisses the modal', async () => {
     localStorage.setItem('greekLexiconSeen', '1')
-    renderRouter('/settings')
-    fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
+    await renderRouter('/settings')
+    fireEvent.click(await screen.findByRole('button', { name: /View Greek Lexicon/i }))
     const indexBtn = screen
       .getAllByRole('button')
       .find((b) => b.textContent?.trim() === 'BibliothekeBooks')
@@ -172,11 +167,11 @@ describe('AppShell navigation', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('lexicon does not auto-advance on a timer', () => {
+  it('lexicon does not auto-advance on a timer', async () => {
     vi.useFakeTimers()
     try {
       localStorage.setItem('greekLexiconSeen', '1')
-      renderRouter('/settings')
+      await renderRouter('/settings')
       fireEvent.click(screen.getByRole('button', { name: /View Greek Lexicon/i }))
       const activeName = () =>
         screen
@@ -192,41 +187,34 @@ describe('AppShell navigation', () => {
     }
   })
 
-  it('theme toggle exposes a visible tooltip and aria-label', () => {
-    renderRouter('/')
-    const toggle = screen.getAllByRole('button', { name: /Switch to (light|dark) mode/i })[0]!
-    expect(toggle.getAttribute('title')).toMatch(/Switch to (light|dark) mode/)
-    expect(screen.getAllByRole('tooltip').length).toBeGreaterThan(0)
+  it('keeps the global header free of theme controls', async () => {
+    await renderRouter('/')
+    expect(screen.queryByRole('button', { name: /Switch to (light|dark) mode/i })).toBeNull()
   })
 
-  it('compact header theme toggle has 44px min size', () => {
-    renderRouter('/')
-    const toggleBtn = screen.getAllByRole('button', { name: /Light|Dark/i })[0]!
-    expect(toggleBtn.className).toMatch(/min-w-\[44px\]/)
+  it('PageTitle renders an h1 on section pages', async () => {
+    await renderRouter('/books')
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy()
   })
 
-  it('PageTitle renders an h1 on section pages', () => {
-    renderRouter('/books')
-    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
-  })
-
-  it('renders NotFoundPage on unknown route', () => {
-    renderRouter('/this-does-not-exist')
+  it('renders NotFoundPage on unknown route', async () => {
+    await renderRouter('/this-does-not-exist')
     expect(screen.getByText(/page not found/i)).toBeTruthy()
   })
 
-  it('route switch renders new section title', () => {
-    renderRouter('/')
+  it('route switch renders new section title', async () => {
+    await renderRouter('/')
     // Home section renders
-    expect(screen.getAllByText(/Home|Agora/i).length).toBeGreaterThan(0)
+    expect(await screen.findAllByText(/Home|Agora/i)).not.toHaveLength(0)
     // Navigate to /books by clicking the Books link
     const booksLink = screen.getAllByRole('link', { name: /Books|Bibliotheke/i })[0]!
     fireEvent.click(booksLink)
+    await screen.findByText(/Start your reading list|Currently Reading/)
     expect(screen.getAllByText(/Books|Bibliotheke/i).length).toBeGreaterThan(0)
   })
 
-  it('desktop indicator style contains no NaN', () => {
-    renderRouter('/')
+  it('desktop indicator style contains no NaN', async () => {
+    await renderRouter('/')
     // The indicator span is aria-hidden; query by its distinctive class
     const indicator = document.querySelector('[aria-hidden="true"].bg-accent') as HTMLElement | null
     if (indicator) {

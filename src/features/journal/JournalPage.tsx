@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, Lock } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { z } from 'zod'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
@@ -31,6 +33,15 @@ type EditorDraft = Omit<JournalEntry, 'title'> & {
 type EditableDraft = Partial<
   Pick<EditorDraft, 'title' | 'body' | 'visibility' | 'daily_question_key' | 'answers'>
 >
+
+const entryDateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: '2-digit',
+})
+
+function formatEntryDate(value: string) {
+  return entryDateFormatter.format(new Date(value))
+}
 
 function decodeBody(body: string): { body: string; answers: QuestionAnswers } {
   if (!body.startsWith(BODY_PREFIX)) return { body, answers: ['', '', ''] }
@@ -81,6 +92,7 @@ export function useJournalRepo(repoOverride?: JournalRepo) {
 
 export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
   const label = useLabel()
+  const reducedMotion = useReducedMotion() ?? false
   const { repo } = useJournalRepo(repoOverride)
   const [entries, setEntries] = useState<JournalEntry[] | null>(null)
   const [state, setState] = useState<'loading' | 'populated' | 'error'>('loading')
@@ -91,9 +103,18 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
   const [saveError, setSaveError] = useState('')
   const [createError, setCreateError] = useState('')
   const [creating, setCreating] = useState(false)
+  const [showEntries, setShowEntries] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const revisionRef = useRef(0)
   const saveInFlightRef = useRef(false)
+  const questionsRef = useRef<HTMLFieldSetElement | null>(null)
+
+  useEffect(() => {
+    questionsRef.current?.querySelectorAll('textarea').forEach((textarea) => {
+      textarea.style.height = 'auto'
+      textarea.style.height = `${textarea.scrollHeight}px`
+    })
+  }, [draft?.answers])
 
   useEffect(() => {
     let cancelled = false
@@ -198,19 +219,37 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
     setDirty(false)
     setSaveStatus('Saved')
     setSaveError('')
+    setShowEntries(false)
   }
 
   const pageHeader = (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <PageTitle>{label('nav.journal')}</PageTitle>
-      <Button
-        variant="accent"
-        className="min-h-[44px]"
-        disabled={creating || dirty}
-        onClick={() => void createNewEntry()}
-      >
-        + New entry
-      </Button>
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-divider pb-4">
+      <div>
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-muted">
+          Daily reflection
+        </p>
+        <PageTitle>{label('nav.journal')}</PageTitle>
+      </div>
+      <div className="flex items-center gap-2">
+        {entries && entries.length > 0 ? (
+          <Button
+            variant="outline"
+            className="min-h-[44px] lg:hidden"
+            aria-expanded={showEntries}
+            onClick={() => setShowEntries((shown) => !shown)}
+          >
+            Entries ({entries.length})
+          </Button>
+        ) : null}
+        <Button
+          variant="primary"
+          className="min-h-[44px]"
+          disabled={creating || dirty}
+          onClick={() => void createNewEntry()}
+        >
+          + New entry
+        </Button>
+      </div>
     </div>
   )
 
@@ -237,7 +276,7 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
       ) : null}
 
       {state === 'populated' && entries?.length === 0 ? (
-        <div className="rounded-card border border-divider bg-surface p-8">
+        <div className="rounded-card border border-divider bg-surface p-8 shadow-card">
           <h2 className="text-xl font-semibold text-fg">Make room to reflect</h2>
           <p className="mt-2 max-w-prose text-sm text-muted">
             Start with a thought from today.
@@ -254,37 +293,83 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
       ) : null}
 
       {state === 'populated' && entries && entries.length > 0 ? (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <aside className="flex flex-col gap-3 lg:col-span-4">
-            <h2 className="text-xl font-semibold text-fg">Entries</h2>
-            <ul className="flex flex-col gap-2">
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <aside
+            aria-label="Journal entries"
+            className={`${showEntries ? 'flex' : 'hidden'} flex-col gap-3 transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none lg:col-span-4 lg:flex ${
+              dirty ? 'opacity-[0.55]' : 'opacity-100'
+            }`}
+          >
+            <motion.ul
+              initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
+              className="flex flex-col divide-y divide-divider border border-divider bg-surface shadow-card"
+            >
               {entries.map((entry) => (
-                <li key={entry.id}>
-                  <button
+                <motion.li
+                  key={entry.id}
+                  layout={!reducedMotion}
+                  initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: 'easeOut' }}
+                >
+                  <motion.button
                     type="button"
                     aria-pressed={selectedId === entry.id}
                     disabled={dirty || creating}
                     onClick={() => selectEntry(entry.id)}
-                    className={`flex min-h-[44px] w-full flex-col items-start justify-center rounded-card border border-divider px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                      selectedId === entry.id ? 'bg-surface-raised text-fg' : 'bg-surface text-muted'
+                    whileTap={reducedMotion ? undefined : { scale: 0.99 }}
+                    transition={{ duration: 0.12 }}
+                    className={`flex min-h-[64px] w-full flex-col items-start justify-center gap-1 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                      selectedId === entry.id
+                        ? 'rounded-lg bg-ink/10 font-medium text-fg'
+                        : 'text-muted hover:bg-surface-raised'
                     }`}
                   >
-                    <span className="text-sm font-medium">{entry.title || 'Untitled'}</span>
-                    <span className="text-xs">{new Date(entry.updated_at).toLocaleDateString()}</span>
-                  </button>
-                </li>
+                    <span className="text-xs tabular-nums">{formatEntryDate(entry.updated_at)}</span>
+                    <span className="font-editorial text-sm font-medium">
+                      {entry.title || 'Untitled'}
+                    </span>
+                  </motion.button>
+                </motion.li>
               ))}
-            </ul>
+            </motion.ul>
           </aside>
 
           <section className="min-w-0 lg:col-span-8" aria-label="Journal editor">
             {draft ? (
-              <div className="flex flex-col gap-6 rounded-card border border-divider bg-surface p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-xl font-semibold text-fg">Write</h2>
-                  <output aria-live="polite" className="text-xs text-muted">
-                    {saveStatus}
-                  </output>
+              <div className="mx-auto flex max-w-3xl flex-col gap-6 rounded-card border border-divider bg-surface p-4 shadow-card sm:p-6">
+                <div className="flex items-center justify-between gap-4 border-b border-divider pb-4">
+                  <p className="text-xs tabular-nums text-muted">
+                    {formatEntryDate(draft.updated_at)}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <output aria-live="polite" className="text-xs text-muted">
+                      {saveStatus}
+                    </output>
+                    <label className="relative">
+                      <span className="sr-only">Visibility</span>
+                      <select
+                        aria-label="Visibility"
+                        value={draft.visibility}
+                        onChange={(event) => {
+                          const visibility = event.target.value
+                          if (visibility === 'private' || visibility === 'hidden') {
+                            editDraft({ visibility })
+                          }
+                        }}
+                        className="min-h-11 appearance-none rounded-full border border-divider bg-transparent py-1 pl-3 pr-8 text-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      >
+                        <option value="private">Private</option>
+                        <option value="hidden">Hidden</option>
+                      </select>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-3 top-1/2 size-3 -translate-y-1/2 text-muted"
+                      />
+                    </label>
+                  </div>
                 </div>
                 {saveError ? (
                   <p role="alert" className="text-sm text-accent-text">
@@ -292,75 +377,67 @@ export function JournalPage({ repo: repoOverride }: { repo?: JournalRepo }) {
                   </p>
                 ) : null}
                 <label className="flex flex-col gap-2 text-sm text-fg">
-                  Title
+                  <span className="sr-only">Title</span>
                   <input
                     aria-label="Entry title"
                     maxLength={300}
                     value={draft.title}
                     onChange={(event) => editDraft({ title: event.target.value })}
-                    className="min-h-[44px] w-full rounded-card border border-border-strong bg-surface-raised px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="min-h-[44px] w-full border-0 bg-transparent p-0 font-editorial text-2xl font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                 </label>
                 <label className="flex flex-col gap-2 text-sm text-fg">
-                  Entry
+                  <span className="sr-only">Entry</span>
                   <textarea
                     aria-label="Entry body"
                     value={draft.body}
                     onChange={(event) => editDraft({ body: event.target.value })}
-                    rows={10}
-                    className="min-h-[240px] w-full max-w-prose rounded-card border border-border-strong bg-surface-raised p-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    rows={7}
+                    className="min-h-[200px] w-full max-w-prose resize-none border-0 bg-transparent p-0 text-sm leading-7 text-fg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                 </label>
-                <label className="flex flex-col gap-2 text-sm text-fg">
-                  Visibility
-                  <select
-                    aria-label="Visibility"
-                    value={draft.visibility}
-                    onChange={(event) => {
-                      const visibility = event.target.value
-                      if (visibility === 'private' || visibility === 'hidden') {
-                        editDraft({ visibility })
-                      }
-                    }}
-                    className="min-h-[44px] w-full rounded-card border border-border-strong bg-surface-raised px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  >
-                    <option value="private">Private</option>
-                    <option value="hidden">Hidden</option>
-                  </select>
-                </label>
-
                 <section
                   aria-labelledby="picture-heading"
-                  className="flex min-h-[96px] flex-col justify-center gap-2 rounded-card border border-divider p-4"
+                  className="flex flex-col gap-3 border-t border-divider pt-4"
                 >
                   <h3 id="picture-heading" className="text-sm font-medium text-fg">
                     Picture of the day
                   </h3>
-                  <p className="text-xs text-muted">No picture added today.</p>
+                  <div className="flex h-32 flex-col items-center justify-center rounded-xl border border-line bg-ink/5 text-ink/60">
+                    <Lock aria-hidden="true" className="mb-2 size-5" />
+                    <span className="text-sm">Photo entries arriving in v1.1</span>
+                  </div>
                 </section>
 
-                <fieldset className="flex flex-col gap-4">
+                <fieldset
+                  ref={questionsRef}
+                  className="flex flex-col gap-4 border-t border-divider pt-4"
+                >
                   <legend className="mb-1 text-sm font-medium text-fg">
                     Three daily questions
                   </legend>
-                  {questions.map((question, index) => (
-                    <label key={question} className="flex flex-col gap-2 text-sm text-fg">
-                      {question}
-                      <input
-                        aria-label={question}
-                        value={draft.answers[index]}
-                        onChange={(event) => {
-                          const answers: QuestionAnswers = [...draft.answers]
-                          answers[index] = event.target.value
-                          editDraft({
-                            answers,
-                            daily_question_key: DAILY_QUESTION_KEY,
-                          })
-                        }}
-                        className="min-h-[44px] w-full rounded-card border border-border-strong bg-surface-raised px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                      />
-                    </label>
-                  ))}
+                  <div>
+                    {questions.map((question, index) => (
+                      <label key={question} className="flex flex-col gap-2 text-sm text-fg">
+                        {question}
+                        <textarea
+                          aria-label={question}
+                          value={draft.answers[index]}
+                          rows={1}
+                          placeholder="Write a response..."
+                          onChange={(event) => {
+                            const answers: QuestionAnswers = [...draft.answers]
+                            answers[index] = event.target.value
+                            editDraft({
+                              answers,
+                              daily_question_key: DAILY_QUESTION_KEY,
+                            })
+                          }}
+                          className="min-h-11 w-full resize-none overflow-hidden border-b border-ink/15 bg-transparent px-0 pb-2 mb-4 text-base leading-6 text-fg transition-colors focus:border-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
               </div>
             ) : null}

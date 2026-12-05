@@ -1,15 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
+import { X } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
-import { Button } from '../../shared/ui/Button'
 import { PageTitle } from '../../shared/ui/PageTitle'
 import { StateView } from '../../shared/ui/StateView'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { DEMO_USER_ID } from '../../data/demoData'
+import { useAuthStore } from '../../store/useAuthStore'
+import { WelcomeModal } from '../shell/WelcomeModal'
 import { createBooksRepo, listDemoBookActivities } from '../books/booksRepo'
 import type { BookRecord } from '../books/booksRepo'
 import { BookDetailModal } from '../books/BookDetailModal'
 import type { BookUpdate } from '../books/BookDetailModal'
+import { AddMediaModal } from '../books/AddMediaModal'
 import { createFocusRepo, listDemoFocusActivities } from '../focus/focusRepo'
 import { createJournalRepo, listDemoJournalActivities } from '../journal/journalRepo'
 import { createTitlesRepo, listDemoTitleActivities } from '../movies/titlesRepo'
@@ -20,6 +26,55 @@ const HOME_DATE_LABEL = new Date().toLocaleDateString(undefined, {
   month: 'long',
   day: 'numeric',
 })
+
+const springCalm = { type: 'spring' as const, stiffness: 300, damping: 33 }
+
+const homeContentVariants = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.045 },
+  },
+}
+
+const homeSectionVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: springCalm,
+  },
+}
+
+const cardHoverMotion = {
+  zIndex: 1,
+  y: -2,
+  scale: 1.01,
+  borderColor: 'var(--color-border-strong)',
+  transition: {
+    ...springCalm,
+    zIndex: { duration: 0 },
+    borderColor: { ...springCalm, delay: 0.03 },
+  },
+}
+
+const tapMotion = { scale: 0.98, transition: springCalm }
+
+const stoicQuotes = [
+  {
+    text: 'You have power over your mind - not outside events. Realize this, and you will find strength.',
+    author: 'Marcus Aurelius',
+  },
+  {
+    text: 'We suffer more often in imagination than in reality.',
+    author: 'Seneca',
+  },
+  {
+    text: 'No man is free who is not master of himself.',
+    author: 'Epictetus',
+  },
+] as const
+
+const dailyStoicQuote = stoicQuotes[new Date().getDate() % stoicQuotes.length]!
 
 type Activity = {
   id: string
@@ -32,6 +87,178 @@ type HomeData = {
   books: BookRecord[]
   titles: TitleRecord[]
   activities: Activity[]
+}
+
+function newClientId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+function AddWatchlistModal({
+  open,
+  reducedMotion,
+  onClose,
+  onSave,
+}: {
+  open: boolean
+  reducedMotion: boolean
+  onClose: () => void
+  onSave: (title: string) => Promise<void>
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const closeCallbackRef = useRef(onClose)
+  const [title, setTitle] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    closeCallbackRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    if (!open) return
+
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    inputRef.current?.focus()
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeCallbackRef.current()
+        return
+      }
+      if (event.key !== 'Tab') return
+
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled])',
+      )
+      if (!focusable?.length) return
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (!dialogRef.current?.contains(active)) {
+        event.preventDefault()
+        first?.focus()
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+      if (previousFocus?.isConnected) previousFocus.focus()
+    }
+  }, [open])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmedTitle = title.trim()
+    if (!trimmedTitle || saving) return
+
+    setSaving(true)
+    setError('')
+    try {
+      await onSave(trimmedTitle)
+      closeCallbackRef.current()
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error ? saveError.message : 'Could not add this movie.',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-fg/30 md:items-center md:p-4"
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2, ease: 'easeOut' }}
+          >
+            <motion.dialog
+              open
+              ref={dialogRef}
+              aria-modal="true"
+              aria-labelledby="add-watchlist-title"
+              tabIndex={-1}
+              initial={reducedMotion ? false : { y: '100%' }}
+              animate={{ y: 0 }}
+              exit={reducedMotion ? undefined : { y: '100%' }}
+              transition={{ duration: reducedMotion ? 0 : 0.25, ease: 'easeOut' }}
+              className="static m-0 w-full max-w-md rounded-t-2xl border border-divider bg-surface p-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] md:rounded-2xl"
+            >
+              <div className="mb-5 flex items-center justify-between gap-4">
+                <h2 id="add-watchlist-title" className="text-xl font-semibold text-fg">
+                  Add to Watchlist
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close Add to Watchlist"
+                  onClick={onClose}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted hover:bg-fg/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  <X aria-hidden="true" className="h-5 w-5" />
+                </button>
+              </div>
+              <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="watchlist-movie-title" className="text-sm text-fg">
+                    Movie title
+                  </label>
+                  <input
+                    ref={inputRef}
+                    id="watchlist-movie-title"
+                    type="text"
+                    autoComplete="off"
+                    maxLength={300}
+                    required
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="Movie title"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? 'watchlist-movie-error' : undefined}
+                    className="min-h-11 w-full rounded-xl border border-divider bg-fg/5 px-4 text-base text-fg placeholder:text-muted focus:border-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  />
+                </div>
+                {error ? (
+                  <p id="watchlist-movie-error" role="alert" className="text-sm text-danger">
+                    {error}
+                  </p>
+                ) : null}
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={!title.trim() || saving}
+                    className="inline-flex min-h-11 min-w-20 items-center justify-center rounded-xl bg-fg px-5 text-sm font-medium text-bg transition-colors hover:bg-fg/90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                </div>
+              </form>
+            </motion.dialog>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </MotionConfig>
+  )
 }
 
 function activityLabel(section: string) {
@@ -73,10 +300,38 @@ function ActivityIcon({ section }: { section: string }) {
   )
 }
 
+function EmptyPlaceholderIcon({
+  reducedMotion,
+}: {
+  reducedMotion: boolean
+}) {
+  return (
+    <motion.svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-8 w-8 text-muted"
+      animate={reducedMotion ? { y: 0 } : { y: [-3, 3] }}
+      transition={
+        reducedMotion
+          ? undefined
+          : { ...springCalm, repeat: Infinity, repeatType: 'reverse' as const }
+      }
+    >
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v16H5.5A1.5 1.5 0 0 1 4 18.5z" />
+      <path d="M4 17h16M8 8h7" />
+    </motion.svg>
+  )
+}
+
 function HomeActivityList({ activities }: { activities: Activity[] }) {
   if (activities.length === 0) {
     return (
-      <p className="px-5 py-4 text-sm text-muted">
+      <p className="p-6 text-sm text-muted">
         Your recent activity will appear here.
       </p>
     )
@@ -84,32 +339,55 @@ function HomeActivityList({ activities }: { activities: Activity[] }) {
 
   return (
     <ol className="flex flex-col gap-2">
-      {activities.map((activity) => (
-        <li
-          key={activity.id}
-          className="flex flex-wrap items-center justify-between gap-4 border-b border-divider px-5 py-4 last:border-b-0"
-        >
-          <div className="flex min-w-0 items-center gap-4">
-            <ActivityIcon section={activity.section} />
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-sm text-fg">{activity.summary}</span>
-              <span className="text-xs text-muted">{activityLabel(activity.section)}</span>
+      {activities.map((activity) => {
+        const content = (
+          <>
+            <div className="flex min-w-0 items-center gap-4">
+              <ActivityIcon section={activity.section} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="text-sm text-fg">{activity.summary}</span>
+                <span className="text-xs text-muted">{activityLabel(activity.section)}</span>
+              </div>
             </div>
-          </div>
-          <time className="shrink-0 text-xs tabular-nums text-muted" dateTime={activity.timestamp}>
-            {new Date(activity.timestamp).toLocaleDateString()}
-          </time>
-        </li>
-      ))}
+            <time
+              className="shrink-0 text-xs tabular-nums text-muted"
+              dateTime={activity.timestamp}
+            >
+              {new Date(activity.timestamp).toLocaleDateString()}
+            </time>
+          </>
+        )
+        const rowClassName =
+          'flex flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4'
+
+        return (
+          <li key={activity.id} className="border-b border-divider last:border-b-0">
+            {activity.section === 'journal' ? (
+              <Link
+                to="/journal"
+                className={`${rowClassName} cursor-pointer transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}
+              >
+                {content}
+              </Link>
+            ) : (
+              <div className={rowClassName}>{content}</div>
+            )}
+          </li>
+        )
+      })}
     </ol>
   )
 }
 
 export function HomePage() {
   const label = useLabel()
+  const reducedMotion = useReducedMotion() ?? false
   const auth = useAuthOptional()
-  const userId = auth?.user?.id ?? auth?.demoUser?.id ?? 'demo-user'
-  const mode = auth?.session ? 'authenticated' : 'demo'
+  const isDemoMode = useAuthStore((state) => state.isDemoMode)
+  const userId = isDemoMode
+    ? DEMO_USER_ID
+    : auth?.user?.id ?? auth?.demoUser?.id ?? DEMO_USER_ID
+  const mode = auth?.session && !isDemoMode ? 'authenticated' : 'demo'
   const booksRepo = useMemo(() => createBooksRepo({ mode, userId }), [mode, userId])
   const titlesRepo = useMemo(() => createTitlesRepo({ mode, userId }), [mode, userId])
   const journalRepo = useMemo(() => createJournalRepo({ mode, userId }), [mode, userId])
@@ -118,8 +396,12 @@ export function HomePage() {
   const [state, setState] = useState<'loading' | 'empty' | 'populated' | 'error'>('loading')
   const [reloadKey, setReloadKey] = useState(0)
   const [selectedBook, setSelectedBook] = useState<BookRecord | null>(null)
+  const [addMovieOpen, setAddMovieOpen] = useState(false)
   const [progressById, setProgressById] = useState<Record<string, number>>({})
   const [message, setMessage] = useState('')
+  const [welcomeShown, setWelcomeShown] = useState(false)
+  const [addBookOpen, setAddBookOpen] = useState(false)
+  const [journalEntryCount, setJournalEntryCount] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -194,6 +476,7 @@ export function HomePage() {
         }
         if (cancelled) return
         setData({ books, titles, activities })
+        setJournalEntryCount(entries.length)
         setState(
           books.length + titles.length + activities.length === 0 ? 'empty' : 'populated',
         )
@@ -209,14 +492,16 @@ export function HomePage() {
   }, [booksRepo, focusRepo, journalRepo, mode, reloadKey, titlesRepo, userId])
 
   const reading = data?.books.find((book) => book.status === 'reading') ?? null
+  const readingProgress = Math.min(
+    100,
+    Math.max(0, reading ? progressById[reading.id] ?? reading.progress ?? 0 : 0),
+  )
   const watchlist = (data?.titles.filter(
     (title) => title.status === 'watchlist' && title.media_type === 'movie',
   ) ?? []).slice(0, 3)
-  const posterSlots = Array.from({ length: 3 }, (_, index) => watchlist[index] ?? null)
-
   async function saveBookUpdate(update: BookUpdate) {
     if (!reading?.id || !booksRepo.updateBook) return
-    setMessage('')
+    setMessage('Saving...')
     try {
       const saved = await booksRepo.updateBook(reading.id, update)
       if (!saved) throw new Error('Could not update reading progress.')
@@ -232,45 +517,141 @@ export function HomePage() {
         setProgressById((previous) => ({ ...previous, [saved.id]: update.progress! }))
       }
       setSelectedBook(saved)
-      setMessage('Progress updated.')
+      setMessage('Saved')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not update reading progress.')
     }
   }
 
+  const closeAddMovieModal = useCallback(() => setAddMovieOpen(false), [])
+
+  const addMovieToWatchlist = useCallback(
+    async (movieTitle: string) => {
+      const clientId = newClientId()
+      let addedTitle: TitleRecord = {
+        id: clientId,
+        user_id: userId,
+        client_id: clientId,
+        title: movieTitle,
+        creator: null,
+        year: null,
+        media_type: 'movie',
+        status: 'watchlist',
+        season: 1,
+        episode: 0,
+        runtime_min: null,
+        genre: null,
+        notes: null,
+        source: 'manual',
+        match_state: 'none',
+        external_id: null,
+        cover_id: null,
+      }
+      let confirmation = 'Added to Watchlist.'
+
+      if (isDemoMode) {
+        useAuthStore.setState((current) => ({
+          demoData: {
+            ...current.demoData,
+            titles: [addedTitle, ...current.demoData.titles],
+          },
+        }))
+      } else {
+        const savedTitle = await titlesRepo.add({
+          client_id: clientId,
+          title: movieTitle,
+          media_type: 'movie',
+          status: 'watchlist',
+          source: 'manual',
+          match_state: 'none',
+        })
+        if (savedTitle) {
+          addedTitle = savedTitle
+        } else if (mode === 'authenticated') {
+          confirmation = 'Saved on this device. We will find it when you are back online.'
+        } else {
+          throw new Error('Could not add this movie.')
+        }
+      }
+
+      setData((previous) =>
+        previous
+          ? { ...previous, titles: [addedTitle, ...previous.titles] }
+          : previous,
+      )
+      setMessage(confirmation)
+    },
+    [isDemoMode, mode, titlesRepo, userId],
+  )
+
   const showContent = state === 'empty' || state === 'populated'
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4 border-b border-divider pb-4 md:flex-row md:items-end md:justify-between md:pb-6">
-        <div>
+    <div className="mx-auto -mt-3 w-full">
+      <div className="grid grid-cols-1 items-end gap-6 border-b border-divider pb-4 md:pb-6 lg:grid-cols-12">
+        <header className="lg:col-span-7">
           <p className="mb-1 text-xs uppercase tracking-widest tabular-nums text-muted">
             {HOME_DATE_LABEL}
           </p>
           <PageTitle>{label('nav.home')}</PageTitle>
-        </div>
-        <p className="max-w-sm text-sm text-muted md:text-right">
-          One book in hand, films queued, and a steady record of your days.
-        </p>
-      </header>
+          <p className="mt-2 max-w-prose text-sm text-muted">
+            Books to read, films to watch, and a steady record of your days.
+          </p>
+        </header>
 
-      {state === 'loading' ? <StateView state="loading" /> : null}
+        <section
+          aria-label="Daily Stoic quote"
+          className="lg:col-span-5 lg:border-l lg:border-line lg:pl-6"
+        >
+          <motion.blockquote
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 3, ease: 'easeInOut' }
+            }
+            className="font-editorial text-base italic leading-relaxed text-fg/70"
+          >
+            <p>“{dailyStoicQuote.text}”</p>
+            <footer className="mt-2 text-sm not-italic text-muted">
+              {dailyStoicQuote.author}
+            </footer>
+          </motion.blockquote>
+        </section>
+      </div>
+
+      {state === 'loading' ? (
+        <div className="mt-8">
+          <StateView state="loading" />
+        </div>
+      ) : null}
       {state === 'error' ? (
-        <StateView
-          state="error"
-          onRetry={() => {
-            setState('loading')
-            setReloadKey((key) => key + 1)
-          }}
-        />
+        <div className="mt-8">
+          <StateView
+            state="error"
+            onRetry={() => {
+              setState('loading')
+              setReloadKey((key) => key + 1)
+            }}
+          />
+        </div>
       ) : null}
 
       {showContent && data ? (
-        <div className="flex flex-col gap-8">
-          <div className="grid items-start gap-8 lg:grid-cols-12">
-            <section
+        <MotionConfig reducedMotion="user">
+          <motion.div
+            variants={homeContentVariants}
+            initial={reducedMotion ? false : 'hidden'}
+            animate="visible"
+            className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
+          >
+            <motion.section
+              variants={homeSectionVariants}
               aria-labelledby="currently-reading-heading"
-              className="flex flex-col gap-4 lg:col-span-5"
+              className={`flex flex-col gap-4 ${
+                watchlist.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
+              }`}
             >
               <div className="flex items-center justify-between">
                 <h2 id="currently-reading-heading" className="text-2xl font-semibold text-fg">
@@ -284,105 +665,167 @@ export function HomePage() {
                 </Link>
               </div>
               {reading ? (
-                <article className="flex flex-col gap-4 rounded-card border border-divider bg-surface p-4 md:p-6">
+                <motion.article
+                  whileHover={reducedMotion ? undefined : cardHoverMotion}
+                  whileTap={reducedMotion ? undefined : tapMotion}
+                  className="relative z-0 flex flex-col gap-3 rounded-xl border border-divider bg-surface p-5 shadow-card"
+                >
                   <div className="flex min-w-0 items-start gap-4">
                     <div
                       aria-hidden="true"
-                      className="flex h-24 w-16 shrink-0 flex-col items-center justify-center gap-2 rounded border border-divider bg-surface-raised text-muted"
+                      className="relative flex h-24 w-16 shrink-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-divider bg-surface-raised text-muted shadow-cover"
                     >
+                      <span className="book-spine" />
                       <span className="text-xl font-medium">{reading.title.slice(0, 1)}</span>
                       <span className="h-px w-8 bg-divider" />
                       <span className="h-px w-6 bg-divider" />
                     </div>
                     <div className="flex min-w-0 flex-col gap-1">
                       <span className="text-xs tabular-nums text-muted">
-                        {reading.progress ?? progressById[reading.id] ?? 0}% complete
+                        {readingProgress}% complete
                       </span>
-                      <h3 className="text-xl font-semibold text-fg">{reading.title}</h3>
+                      <h3 className="font-editorial text-xl font-semibold text-fg">
+                        {reading.title}
+                      </h3>
                       <p className="text-sm text-muted">{reading.creator ?? 'Unknown author'}</p>
                     </div>
                   </div>
-                  <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-3">
-                    <span className="text-xs tabular-nums text-muted">
-                      {progressById[reading.id] ?? reading.progress ?? 0}% complete
-                    </span>
-                    <Button
-                      variant="primary"
-                      className="min-h-[44px] whitespace-nowrap"
-                      onClick={() => setSelectedBook(reading)}
+                  <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-divider">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${readingProgress}%` }}
+                      transition={
+                        reducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 100, damping: 20 }
+                      }
+                      className="h-full rounded-full bg-fg"
+                    />
+                  </div>
+                  <progress
+                    className="sr-only"
+                    aria-label={`${reading.title} reading progress`}
+                    value={readingProgress}
+                    max={100}
+                  />
+                  <footer className="flex justify-end border-t border-divider pt-2">
+                    <motion.div
+                    whileTap={reducedMotion ? undefined : tapMotion}
+                      className="inline-flex"
                     >
-                      Update page
-                    </Button>
+                      <button
+                        type="button"
+                        className="min-h-11 rounded-xl border border-border-strong/30 px-4 py-2 text-fg hover:bg-fg/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        onClick={() => setSelectedBook(reading)}
+                      >
+                        Update page
+                      </button>
+                    </motion.div>
                   </footer>
-                </article>
+                </motion.article>
               ) : (
-                <div className="rounded-card border border-divider bg-surface p-5">
-                  <p className="text-sm text-muted">Choose a book to keep your place as you read.</p>
-                  <Link
-                    to="/books"
-                    className="mt-3 inline-flex min-h-[44px] items-center text-sm text-fg underline underline-offset-2"
+                <motion.div
+                  whileHover={reducedMotion ? undefined : cardHoverMotion}
+                  className="relative z-0 flex items-start gap-4 rounded-xl border border-divider bg-surface p-5 shadow-card"
+                >
+                  <EmptyPlaceholderIcon reducedMotion={reducedMotion} />
+                  <div className="min-w-0">
+                  <p className="text-sm text-muted">Your library is waiting. Add your first book.</p>
+                  <button
+                    type="button"
+                    onClick={() => setAddBookOpen(true)}
+                    className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-strong bg-transparent px-4 text-sm font-medium text-fg hover:bg-fg/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
-                    Find a book
+                    Add Book
+                  </button>
+                  </div>
+                </motion.div>
+              )}
+            </motion.section>
+
+            {watchlist.length > 0 ? (
+              <motion.section
+                variants={homeSectionVariants}
+                aria-labelledby="watchlist-heading"
+                className="flex flex-col gap-4 lg:col-span-5"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 id="watchlist-heading" className="text-2xl font-semibold text-fg">
+                    Watchlist
+                  </h2>
+                  <Link
+                    to="/movies"
+                    className="text-xs text-muted underline underline-offset-2"
+                  >
+                    Full queue
                   </Link>
                 </div>
-              )}
-            </section>
-
-            <section
-              aria-labelledby="watchlist-heading"
-              className="flex flex-col gap-4 lg:col-span-7"
-            >
-              <div className="flex items-center justify-between">
-                <h2 id="watchlist-heading" className="text-2xl font-semibold text-fg">
-                  Watchlist
-                </h2>
-                <Link
-                  to="/movies"
-                  className="text-xs text-muted underline underline-offset-2"
-                >
-                  Full queue
-                </Link>
-              </div>
-              <ul className="grid grid-cols-3 items-stretch gap-2 sm:gap-4">
-                {posterSlots.map((title, index) => (
-                  <li key={title?.id ?? `empty-poster-${index}`}>
-                    <article className="flex h-full flex-col gap-2 rounded-card border border-divider bg-surface p-2 sm:p-4">
-                      <div
-                        aria-hidden="true"
-                        className="flex aspect-[2/3] items-center justify-center rounded border border-divider bg-surface-raised text-2xl text-muted"
+                <ul className="flex flex-col gap-3">
+                  {watchlist.map((title) => (
+                    <li key={title.id}>
+                      <motion.article
+                        whileHover={reducedMotion ? undefined : cardHoverMotion}
+                        whileTap={reducedMotion ? undefined : tapMotion}
+                        className="relative z-0 flex items-center gap-4 rounded-xl border border-divider bg-surface p-4 shadow-card"
                       >
-                        {title ? title.title.slice(0, 1).toUpperCase() : ''}
-                      </div>
-                      <h3 className="font-medium text-fg">
-                        {title?.title ?? 'No film queued'}
-                      </h3>
-                      <p className="text-xs tabular-nums text-muted">
-                        {title?.year ?? 'Movie'}
-                      </p>
-                    </article>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
+                        <div
+                          aria-hidden="true"
+                          className="relative flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-divider bg-surface-raised font-medium text-muted shadow-cover"
+                        >
+                          <span className="book-spine" />
+                          {title.title.slice(0, 1).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-editorial font-semibold text-fg">{title.title}</h3>
+                          <p className="text-xs tabular-nums text-muted">{title.year ?? 'Movie'}</p>
+                        </div>
+                      </motion.article>
+                    </li>
+                  ))}
+                </ul>
+              </motion.section>
+            ) : null}
 
-          <section aria-labelledby="timeline-heading" className="flex flex-col gap-4">
+          <motion.section
+            variants={homeSectionVariants}
+            aria-labelledby="timeline-heading"
+            className="flex flex-col gap-4 lg:col-span-12"
+          >
             <div className="flex items-center justify-between">
               <h2 id="timeline-heading" className="text-2xl font-semibold text-fg">
                 Timeline
               </h2>
               <span className="text-xs text-muted">Recent activity</span>
             </div>
-            <div className="overflow-hidden rounded-card border border-divider bg-surface">
+            <motion.div
+              whileHover={reducedMotion ? undefined : cardHoverMotion}
+              className="relative z-0 overflow-hidden rounded-xl border border-divider bg-surface shadow-card"
+            >
               <HomeActivityList activities={data.activities.slice(0, 4)} />
-            </div>
-          </section>
+            </motion.div>
+          </motion.section>
           {message ? (
-            <p aria-live="polite" className="text-sm text-muted">
+            <motion.p
+              key={message}
+              aria-live="polite"
+              initial={reducedMotion ? false : { opacity: 0 }}
+              animate={
+                message === 'Saving...' && !reducedMotion
+                  ? { opacity: [0.7, 1, 0.7] }
+                  : { opacity: 1 }
+              }
+              transition={
+                message === 'Saving...' && !reducedMotion
+                  ? { ...springCalm, repeat: Infinity }
+                  : springCalm
+              }
+              className="text-sm text-muted lg:col-span-12"
+            >
               {message}
-            </p>
+            </motion.p>
           ) : null}
-        </div>
+          </motion.div>
+        </MotionConfig>
       ) : null}
 
       <BookDetailModal
@@ -398,6 +841,31 @@ export function HomePage() {
         notes={selectedBook?.notes ?? ''}
         onUpdate={(update) => void saveBookUpdate(update)}
       />
+      {addMovieOpen ? (
+        <AddWatchlistModal
+          open
+          reducedMotion={reducedMotion}
+          onClose={closeAddMovieModal}
+          onSave={addMovieToWatchlist}
+        />
+      ) : null}
+      <WelcomeModal
+        open={!welcomeShown}
+        bookCount={data?.books.length ?? 0}
+        movieCount={data?.titles.length ?? 0}
+        journalCount={journalEntryCount}
+        onComplete={() => setWelcomeShown(true)}
+      />
+      {addBookOpen ? (
+        <AddMediaModal
+          open={addBookOpen}
+          onClose={() => setAddBookOpen(false)}
+          repo={booksRepo}
+          titlesRepo={titlesRepo}
+          userId={userId}
+          kind="book"
+        />
+      ) : null}
     </div>
   )
 }

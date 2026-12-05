@@ -16,11 +16,15 @@ export function RequireAuth() {
 
   const { session, isDemo, loading } = auth
 
+  if (isDemo) {
+    return <Outlet />
+  }
+
   if (loading) {
     return <p className="p-6 text-muted">Loading</p>
   }
 
-  if (!session && !isDemo) {
+  if (!session) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
 

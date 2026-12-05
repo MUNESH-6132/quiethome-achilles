@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { getSupabaseClient } from '../shared/supabase/client'
+import { DEMO_USER_ID } from '../data/demoData'
 
 export type ProfileStatus = 'unknown' | 'missing' | 'incomplete' | 'ready'
 
@@ -28,7 +29,11 @@ type AuthValue = {
 
 const AuthContext = createContext<AuthValue | null>(null)
 
-const DEMO_USER: DemoUser = { kind: 'demo', id: 'demo-user', email: 'demo@local' }
+const DEMO_USER: DemoUser = {
+  kind: 'demo',
+  id: DEMO_USER_ID,
+  email: 'demo@local',
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)

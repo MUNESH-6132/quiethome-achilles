@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { DEMO_USER_ID, demoData } from '../../data/demoData'
+import { useAuthStore } from '../../store/useAuthStore'
 
 export const journalEntrySchema = z.object({
   id: z.string().min(1),
@@ -48,20 +50,18 @@ function makeId() {
 }
 
 function seedEntries(userId: string): JournalEntry[] {
+  const authState = useAuthStore.getState()
+  if (authState.isDemoMode && userId === DEMO_USER_ID) {
+    return authState.demoData.journalEntries
+  }
+
   const existing = demoEntries.get(userId)
   if (existing) return existing
 
-  const seeded = [
-    journalEntrySchema.parse({
-      id: `demo-entry-${userId}-1`,
-      title: 'A quiet moment',
-      body: 'A little space to notice the day.',
-      visibility: 'private',
-      daily_question_key: null,
-      version: 1,
-      updated_at: new Date().toISOString(),
-    }),
-  ]
+  const seeded = demoData.journalEntries.map((entry) => ({
+    ...entry,
+    id: `demo-entry-${userId}-1`,
+  }))
   demoEntries.set(userId, seeded)
   return seeded
 }
@@ -106,12 +106,15 @@ export function listDemoJournalActivities(userId: string): JournalActivity[] {
 
 export function createJournalRepo({
   mode,
-  userId,
+  userId: requestedUserId,
 }: {
   mode: 'demo' | 'authenticated'
   userId: string
 }): JournalRepo {
-  if (mode === 'demo') {
+  const isDemoMode = useAuthStore.getState().isDemoMode
+  const userId = isDemoMode ? DEMO_USER_ID : requestedUserId
+
+  if (mode === 'demo' || isDemoMode) {
     return {
       async listEntries() {
         return [...seedEntries(userId)]

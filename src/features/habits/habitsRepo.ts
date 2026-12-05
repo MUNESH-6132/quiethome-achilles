@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { DEMO_USER_ID } from '../../data/demoData'
+import { useAuthStore } from '../../store/useAuthStore'
 
 export const habitTypeSchema = z.enum([
   'boolean',
@@ -495,14 +497,17 @@ function logFromRow(row: Record<string, unknown>, userId: string): HabitLogRecor
 
 export function createHabitsRepo({
   mode,
-  userId,
+  userId: requestedUserId,
   timezone,
 }: {
   mode: RepoMode
   userId: string
   timezone: string
 }): HabitsRepo {
-  if (mode === 'demo') {
+  const isDemoMode = useAuthStore.getState().isDemoMode
+  const userId = isDemoMode ? DEMO_USER_ID : requestedUserId
+
+  if (mode === 'demo' || isDemoMode) {
     return {
       async list() {
         return [...seedDemoHabits(userId, timezone)]

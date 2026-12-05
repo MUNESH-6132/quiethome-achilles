@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { DEMO_USER_ID } from '../../data/demoData'
+import { useAuthStore } from '../../store/useAuthStore'
 
 export const focusSessionInputSchema = z
   .object({
@@ -100,12 +102,15 @@ function sessionFromRow(
 
 export function createFocusRepo({
   mode,
-  userId,
+  userId: requestedUserId,
 }: {
   mode: 'demo' | 'authenticated'
   userId: string
 }): FocusRepo {
-  if (mode === 'demo') {
+  const isDemoMode = useAuthStore.getState().isDemoMode
+  const userId = isDemoMode ? DEMO_USER_ID : requestedUserId
+
+  if (mode === 'demo' || isDemoMode) {
     return {
       async list(limit = 20) {
         const rows = demoStore.get(userId) ?? []

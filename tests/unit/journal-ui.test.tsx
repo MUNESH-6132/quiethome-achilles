@@ -85,6 +85,21 @@ describe('JournalPage', () => {
     )
   })
 
+  it('shows the responsive entries toggle and picture prompt', async () => {
+    renderJournalPage(makeRepo([makeEntry('entry-one', 'First thought', 'A reflection.')]).repo)
+
+    expect(await screen.findByRole('button', { name: 'Entries (1)' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Entries (1)' }))
+    expect(screen.getByRole('button', { name: 'Entries (1)' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByText('Photo entries arriving in v1.1')).toBeTruthy()
+  })
+
   it('creates a new entry', async () => {
     const repo = makeRepo([makeEntry('entry-one', 'First thought', 'A reflection.')])
     renderJournalPage(repo.repo)
@@ -125,7 +140,7 @@ describe('JournalPage', () => {
     }
   })
 
-  it('renders three daily question inputs', async () => {
+  it('renders three expanding daily question text areas', async () => {
     renderJournalPage(makeRepo([makeEntry('entry-one', 'First thought', 'A reflection.')]).repo)
 
     expect(await screen.findByText('Three daily questions')).toBeTruthy()
@@ -134,7 +149,19 @@ describe('JournalPage', () => {
       'What are you grateful for today?',
       'What can you set aside for now?',
     ]) {
-      expect(screen.getByRole('textbox', { name: question })).toBeTruthy()
+      const textarea = screen.getByRole('textbox', { name: question })
+      expect(textarea.tagName).toBe('TEXTAREA')
+      expect(textarea).toHaveAttribute('placeholder', 'Write a response...')
+      expect(textarea.className).toContain('border-b')
+      expect(textarea.className).toContain('border-ink/15')
     }
+    expect(screen.getByRole('combobox', { name: 'Visibility' })).toBeTruthy()
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
+
+    const firstAnswer = screen.getByRole('textbox', {
+      name: 'What deserves your attention today?',
+    })
+    fireEvent.change(firstAnswer, { target: { value: 'Finishing the schema.' } })
+    expect(firstAnswer).toHaveValue('Finishing the schema.')
   })
 })

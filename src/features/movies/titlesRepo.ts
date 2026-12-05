@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { enqueueItem } from '../../shared/lib/offlineQueue'
 import type { OfflineMediaItem } from '../../shared/lib/offlineQueue'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { DEMO_USER_ID, demoData } from '../../data/demoData'
+import { useAuthStore } from '../../store/useAuthStore'
 
 const sourceSchema = z.enum(['manual', 'search', 'import'])
 const matchStateSchema = z.enum(['none', 'pending', 'suggested', 'confirmed', 'kept'])
@@ -99,29 +101,14 @@ function writeDemoActivity(userId: string, type: string, refId: string, summary:
 }
 
 function seedDemoTitles(userId: string): TitleRecord[] {
+  const authState = useAuthStore.getState()
+  if (authState.isDemoMode && userId === DEMO_USER_ID) {
+    return authState.demoData.titles
+  }
+
   const existing = demoStore.get(userId)
   if (existing) return existing
-  const seeded: TitleRecord[] = [
-    {
-      id: '00000000-0000-4000-8000-000000000201',
-      user_id: userId,
-      client_id: '00000000-0000-4000-8000-000000000201',
-      title: 'The Seventh Seal',
-      creator: 'Ingmar Bergman',
-      year: 1957,
-      media_type: 'movie',
-      status: 'watchlist',
-      season: 1,
-      episode: 0,
-      runtime_min: null,
-      genre: null,
-      notes: null,
-      source: 'manual',
-      match_state: 'none',
-      external_id: null,
-      cover_id: null,
-    },
-  ]
+  const seeded = demoData.titles.map((title) => ({ ...title, user_id: userId }))
   demoStore.set(userId, seeded)
   return seeded
 }
@@ -186,12 +173,15 @@ function toTitleRowPatch(updates: TitleUpdate): Record<string, unknown> {
 
 export function createTitlesRepo({
   mode,
-  userId,
+  userId: requestedUserId,
 }: {
   mode: 'demo' | 'authenticated'
   userId: string
 }): TitlesRepo {
-  if (mode === 'demo') {
+  const isDemoMode = useAuthStore.getState().isDemoMode
+  const userId = isDemoMode ? DEMO_USER_ID : requestedUserId
+
+  if (mode === 'demo' || isDemoMode) {
     return {
       async list() {
         return [...seedDemoTitles(userId)]
