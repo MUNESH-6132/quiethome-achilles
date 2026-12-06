@@ -1,3 +1,5 @@
+import { APP_NAME } from '../shared/config'
+
 export interface OpenLibraryBookResult {
   key: string
   title: string
@@ -10,24 +12,29 @@ export async function searchBooks(query: string): Promise<OpenLibraryBookResult[
     query,
   )}&limit=5`
 
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'MediaApp/1.0',
-      Accept: 'application/json',
-    },
-  })
+  try {
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': `${APP_NAME}App/1.0`,
+        Accept: 'application/json',
+      },
+    })
 
-  if (!response.ok) {
-    throw new Error(`Open Library search failed: ${response.statusText}`)
+    if (!response.ok) {
+      throw new Error(`Open Library search failed: ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    const results: OpenLibraryBookResult[] = (data.docs ?? []).map((item: any) => ({
+      key: item.key,
+      title: item.title,
+      author_name: item.author_name ?? null,
+      cover_i: item.cover_i ?? null,
+    }))
+
+    return results
+  } catch (error) {
+    console.error('OpenLibrary Error:', error)
+    throw error
   }
-
-  const data = await response.json()
-  const results: OpenLibraryBookResult[] = (data.docs ?? []).map((item: any) => ({
-    key: item.key,
-    title: item.title,
-    author_name: item.author_name ?? null,
-    cover_i: item.cover_i ?? null,
-  }))
-
-  return results
 }

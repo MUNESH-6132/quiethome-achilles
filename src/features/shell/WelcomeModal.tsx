@@ -3,6 +3,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useAuthStore } from '../../store/useAuthStore'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { searchBooks } from '../../lib/openlibrary'
+import { searchMovies } from '../../lib/tmdb'
 
 const MEDITATIONS_BOOK = {
   id: crypto.randomUUID(),
@@ -66,17 +68,40 @@ export function WelcomeModal({
     const supabase = getSupabaseClient()
     if (!supabase || !userId) return
 
+    let meditationsCover = 'https://covers.openlibrary.org/b/id/12691901-L.jpg'
+    let seventhSealPoster: string | null = null
+
+    try {
+      const books = await searchBooks('Meditations')
+      if (books[0]?.cover_i) {
+        meditationsCover = `https://covers.openlibrary.org/b/id/${books[0].cover_i}-L.jpg`
+      }
+    } catch (error) {
+      console.error('Failed to fetch Meditations cover:', error)
+    }
+
+    try {
+      const movies = await searchMovies('The Seventh Seal')
+      if (movies[0]?.poster_path) {
+        seventhSealPoster = `https://image.tmdb.org/t/p/w500${movies[0].poster_path}`
+      }
+    } catch (error) {
+      console.error('Failed to fetch The Seventh Seal poster:', error)
+    }
+
     await supabase.from('books').upsert({
       ...MEDITATIONS_BOOK,
       id: MEDITATIONS_BOOK.id,
       user_id: userId,
       client_id: MEDITATIONS_BOOK.id,
+      cover_id: meditationsCover,
     })
     await supabase.from('movies').upsert({
       ...SEVENTH_SEAL_MOVIE,
       id: SEVENTH_SEAL_MOVIE.id,
       user_id: userId,
       client_id: SEVENTH_SEAL_MOVIE.id,
+      cover_id: seventhSealPoster,
     })
   }
 

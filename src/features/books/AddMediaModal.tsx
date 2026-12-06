@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import { z } from 'zod'
 import type { BookRecord, BooksRepo, NewBookInput } from './booksRepo'
 import type { NewTitleInput, TitleRecord, TitlesRepo } from '../movies/titlesRepo'
@@ -387,7 +388,11 @@ export function AddMediaModal({
           {kind === 'title' ? 'Add Title' : 'Add Book'}
         </h2>
 
-        <div role="tablist" aria-label="Add media method" className="mt-5 flex gap-1 overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Add media method"
+          className="mt-5 flex bg-ink/5 p-1 rounded-xl"
+        >
           {tabs.map((item) => (
             <button
               key={item.value}
@@ -399,10 +404,10 @@ export function AddMediaModal({
                 setError('')
                 setNotice('')
               }}
-              className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+              className={`flex-1 text-center py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 tab === item.value
-                  ? 'bg-ink text-bg'
-                  : 'bg-transparent text-ink/60 hover:text-ink'
+                  ? 'bg-surface shadow-sm rounded-lg text-ink'
+                  : 'text-ink/60 hover:text-ink'
               }`}
             >
               {item.label}
@@ -465,7 +470,14 @@ export function AddMediaModal({
                 <p className="text-sm text-muted">Searching</p>
               </div>
             ) : null}
-            {searchError ? <p className="text-sm text-muted">{searchError}</p> : null}
+            <div aria-live="polite">
+              {searchError ? (
+                <p className="text-sm text-ink/70 mt-3 flex items-center gap-2">
+                  <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+                  {searchError}
+                </p>
+              ) : null}
+            </div>
             {results.length > 0 ? (
               <ul className="flex flex-col gap-2 max-h-64 overflow-y-auto">
                 {results.map((candidate) => (
