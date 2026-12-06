@@ -7,7 +7,7 @@ import type { NewTitleInput, TitleRecord, TitlesRepo } from '../movies/titlesRep
 import { enqueueItem } from '../../shared/lib/offlineQueue'
 import { Button } from '../../shared/ui/Button'
 import { SegmentedControl } from '../../shared/ui/SegmentedControl'
-import { searchBooks } from '../../lib/openlibrary'
+import { searchBooks } from '../../lib/googleBooks'
 
 const OFFLINE_NOTICE =
   'Saved on this device. We will find it when you are back online.'
@@ -136,13 +136,11 @@ export function AddMediaModal({
         if (cancelled) return
         setResults(
           results.map((r) => ({
-            external_id: r.key,
+            external_id: r.id,
             title: r.title,
-            creator: r.author_name ? r.author_name.join(', ') : null,
+            creator: r.author,
             year: null,
-            cover_id: r.cover_i
-              ? `https://covers.openlibrary.org/b/id/${r.cover_i}-L.jpg`
-              : null,
+            cover_id: r.cover_url,
           })),
         )
       } catch {
@@ -295,6 +293,7 @@ export function AddMediaModal({
         status: 'watchlist',
         source: 'manual',
         match_state: 'none',
+        cover_id: selectedCover,
       })
       return
     }
@@ -307,6 +306,7 @@ export function AddMediaModal({
       status: 'want',
       source: 'manual',
       match_state: 'none',
+      cover_id: selectedCover,
     })
   }
 

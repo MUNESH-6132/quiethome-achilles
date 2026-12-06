@@ -1,7 +1,7 @@
 # STATE
 
 Phase: Release 1 (BetaAchilles) — READY FOR DEPLOYMENT.
-Current task: Fix OpenLibrary API & Add Modal UI.
+Current task: v1.2.0: Switch to Google Books API & Fix Seed Covers.
 
 ## Done
 

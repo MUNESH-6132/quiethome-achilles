@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSyncQueue } from './useSyncQueue'
 import type { BookRow, JournalRow, MovieRow, SyncStatus, TaskRow } from '../types/database'
 
-export type SyncTable = 'books' | 'movies' | 'journals' | 'tasks'
+export type SyncTable = 'books' | 'titles' | 'journals' | 'tasks'
 
 type DataState = {
   books: BookRow[]
@@ -48,7 +48,7 @@ async function pushBook(book: BookRow): Promise<boolean> {
 
 async function pushMovie(movie: MovieRow): Promise<boolean> {
   if (!supabase) return false
-  const { error } = await supabase.from('movies').upsert(movie)
+  const { error } = await supabase.from('titles').upsert(movie)
   return error === null
 }
 
@@ -90,7 +90,7 @@ export const useDataStore = create<DataState>()((set, get) => ({
     try {
       const [books, movies, journals, tasks] = await Promise.all([
         supabase.from('books').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
-        supabase.from('movies').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+        supabase.from('titles').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
         supabase.from('journals').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
         supabase.from('tasks').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
       ])
@@ -149,7 +149,7 @@ export const useDataStore = create<DataState>()((set, get) => ({
     }))
     if (queued) {
       useSyncQueue.getState().enqueue({
-        table: 'movies',
+        table: 'titles',
         action: 'upsert',
         payload: movie,
         isLocalCreate,
@@ -158,7 +158,7 @@ export const useDataStore = create<DataState>()((set, get) => ({
     }
     if (!(await pushMovie(movie))) {
       useSyncQueue.getState().enqueue({
-        table: 'movies',
+        table: 'titles',
         action: 'upsert',
         payload: movie,
         isLocalCreate,
@@ -228,7 +228,7 @@ export const useDataStore = create<DataState>()((set, get) => ({
     const queued = shouldQueue()
     set((state) => ({
       books: table === 'books' ? state.books.filter((row) => row.id !== id) : state.books,
-      movies: table === 'movies' ? state.movies.filter((row) => row.id !== id) : state.movies,
+      movies: table === 'titles' ? state.movies.filter((row) => row.id !== id) : state.movies,
       journals: table === 'journals' ? state.journals.filter((row) => row.id !== id) : state.journals,
       tasks: table === 'tasks' ? state.tasks.filter((row) => row.id !== id) : state.tasks,
       syncStatus: queued ? 'offline' : 'syncing',

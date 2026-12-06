@@ -5,7 +5,7 @@ import { useAuthStore } from './useAuthStore'
 import { useDataStore } from './useDataStore'
 import type { BookRow, JournalRow, MovieRow, TaskRow } from '../types/database'
 
-export type SyncQueueTable = 'books' | 'movies' | 'journals' | 'tasks'
+export type SyncQueueTable = 'books' | 'titles' | 'journals' | 'tasks'
 
 export type DatabasePayload =
   | BookRow
@@ -161,7 +161,17 @@ export const useSyncQueue = create<SyncQueueState>()(
     }),
     {
       name: 'achilles-sync-queue',
+      version: 1,
       partialize: (state) => ({ queue: state.queue }),
+      // v0 queued movie rows under 'movies'; the Supabase table is 'titles'.
+      migrate: (persisted) => {
+        const queue = (persisted as { queue?: { table: string }[] } | undefined)?.queue ?? []
+        return {
+          queue: queue.map((item) =>
+            item.table === 'movies' ? { ...item, table: 'titles' } : item,
+          ) as SyncQueueItem[],
+        }
+      },
     },
   ),
 )

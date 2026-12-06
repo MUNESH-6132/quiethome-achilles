@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useAuthStore } from '../../store/useAuthStore'
 import { getSupabaseClient } from '../../shared/supabase/client'
-import { searchBooks } from '../../lib/openlibrary'
+import { searchBooks } from '../../lib/googleBooks'
 import { searchMovies } from '../../lib/tmdb'
 
 const MEDITATIONS_BOOK = {
@@ -12,7 +12,7 @@ const MEDITATIONS_BOOK = {
   creator: 'Marcus Aurelius',
   year: 180,
   status: 'reading' as const,
-  progress: 0,
+  progress_pct: 0,
   source: 'manual' as const,
   match_state: 'none' as const,
 }
@@ -68,13 +68,13 @@ export function WelcomeModal({
     const supabase = getSupabaseClient()
     if (!supabase || !userId) return
 
-    let meditationsCover = 'https://covers.openlibrary.org/b/id/12691901-L.jpg'
+    let meditationsCover: string | null = null
     let seventhSealPoster: string | null = null
 
     try {
       const books = await searchBooks('Meditations')
-      if (books[0]?.cover_i) {
-        meditationsCover = `https://covers.openlibrary.org/b/id/${books[0].cover_i}-L.jpg`
+      if (books[0]?.cover_url) {
+        meditationsCover = books[0].cover_url
       }
     } catch (error) {
       console.error('Failed to fetch Meditations cover:', error)
@@ -96,7 +96,7 @@ export function WelcomeModal({
       client_id: MEDITATIONS_BOOK.id,
       cover_id: meditationsCover,
     })
-    await supabase.from('movies').upsert({
+    await supabase.from('titles').upsert({
       ...SEVENTH_SEAL_MOVIE,
       id: SEVENTH_SEAL_MOVIE.id,
       user_id: userId,

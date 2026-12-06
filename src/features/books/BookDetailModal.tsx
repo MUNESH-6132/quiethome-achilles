@@ -48,7 +48,11 @@ export function BookCover({
     >
       {coverId && !failed ? (
         <img
-          src={`https://covers.openlibrary.org/b/id/${coverId}-L.jpg`}
+          src={
+            coverId.startsWith('http')
+              ? coverId
+              : `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
+          }
           alt=""
           className="h-full w-full object-cover"
           onError={() => setFailed(true)}

@@ -193,4 +193,27 @@ describe('useSyncQueue', () => {
     expect(useDataStore.getState().syncStatus).toBe('offline')
     expect(useSyncQueue.getState().queue).toHaveLength(1)
   })
+
+  it('migrates a v0 queue that used the old movies table key', async () => {
+    const staleItem = {
+      id: 'movie-1',
+      table: 'movies',
+      action: 'upsert',
+      payload: { id: 'movie-1' },
+      timestamp: '2026-12-01T00:00:00.000Z',
+    }
+    localStorage.setItem(
+      'achilles-sync-queue',
+      JSON.stringify({ state: { queue: [staleItem] }, version: 0 }),
+    )
+
+    await useSyncQueue.persist.rehydrate()
+
+    expect(useSyncQueue.getState().queue).toEqual([
+      expect.objectContaining({ id: 'movie-1', table: 'titles' }),
+    ])
+    const raw = localStorage.getItem('achilles-sync-queue')
+    const persisted = raw ? (JSON.parse(raw) as { version: number }) : null
+    expect(persisted?.version).toBe(1)
+  })
 })
