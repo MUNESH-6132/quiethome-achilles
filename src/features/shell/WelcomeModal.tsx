@@ -3,8 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useAuthStore } from '../../store/useAuthStore'
 import { getSupabaseClient } from '../../shared/supabase/client'
-import { searchBooks } from '../../lib/googleBooks'
-import { searchMovies } from '../../lib/tmdb'
 
 const MEDITATIONS_BOOK = {
   id: crypto.randomUUID(),
@@ -68,41 +66,33 @@ export function WelcomeModal({
     const supabase = getSupabaseClient()
     if (!supabase || !userId) return
 
-    let meditationsCover: string | null = null
-    let seventhSealPoster: string | null = null
-
     try {
-      const books = await searchBooks('Meditations')
-      if (books[0]?.cover_url) {
-        meditationsCover = books[0].cover_url
+      const result = await supabase.from('books').upsert({
+        ...MEDITATIONS_BOOK,
+        id: MEDITATIONS_BOOK.id,
+        user_id: userId,
+        client_id: MEDITATIONS_BOOK.id,
+      })
+      if (result?.error) {
+        console.error('Failed to seed Meditations book:', result.error)
       }
     } catch (error) {
-      console.error('Failed to fetch Meditations cover:', error)
+      console.error('Failed to seed Meditations book:', error)
     }
 
     try {
-      const movies = await searchMovies('The Seventh Seal')
-      if (movies[0]?.poster_path) {
-        seventhSealPoster = `https://image.tmdb.org/t/p/w500${movies[0].poster_path}`
+      const result = await supabase.from('titles').upsert({
+        ...SEVENTH_SEAL_MOVIE,
+        id: SEVENTH_SEAL_MOVIE.id,
+        user_id: userId,
+        client_id: SEVENTH_SEAL_MOVIE.id,
+      })
+      if (result?.error) {
+        console.error('Failed to seed The Seventh Seal title:', result.error)
       }
     } catch (error) {
-      console.error('Failed to fetch The Seventh Seal poster:', error)
+      console.error('Failed to seed The Seventh Seal title:', error)
     }
-
-    await supabase.from('books').upsert({
-      ...MEDITATIONS_BOOK,
-      id: MEDITATIONS_BOOK.id,
-      user_id: userId,
-      client_id: MEDITATIONS_BOOK.id,
-      cover_id: meditationsCover,
-    })
-    await supabase.from('titles').upsert({
-      ...SEVENTH_SEAL_MOVIE,
-      id: SEVENTH_SEAL_MOVIE.id,
-      user_id: userId,
-      client_id: SEVENTH_SEAL_MOVIE.id,
-      cover_id: seventhSealPoster,
-    })
   }
 
   async function handleClassics() {
