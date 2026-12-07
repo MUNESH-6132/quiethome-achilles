@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { z } from 'zod'
@@ -7,7 +7,7 @@ import type { NewTitleInput, TitleRecord, TitlesRepo } from '../movies/titlesRep
 import { enqueueItem } from '../../shared/lib/offlineQueue'
 import { Button } from '../../shared/ui/Button'
 import { SegmentedControl } from '../../shared/ui/SegmentedControl'
-import { searchBooks } from '../../lib/googleBooks'
+import { NetworkError, RateLimitError, searchBooks } from '../../lib/googleBooks'
 
 const OFFLINE_NOTICE =
   'Saved on this device. We will find it when you are back online.'
@@ -88,7 +88,10 @@ export function AddMediaModal({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Candidate[]>([])
   const [searching, setSearching] = useState(false)
-  const [searchError, setSearchError] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
+  const [retryDisabled, setRetryDisabled] = useState(false)
+  const retryTimerRef = useRef<number | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
   const [manualTitle, setManualTitle] = useState('')
   const [manualCreator, setManualCreator] = useState('')
   const [manualYear, setManualYear] = useState('')
@@ -108,7 +111,7 @@ export function AddMediaModal({
       setOnline(false)
       setResults([])
       setSearching(false)
-      setSearchError('')
+      setErrorMsg('')
     }
     window.addEventListener('online', goOnline)
     window.addEventListener('offline', goOffline)
@@ -118,46 +121,87 @@ export function AddMediaModal({
     }
   }, [])
 
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearRetryTimer()
+    }
+  }, [clearRetryTimer])
+
+  const runSearch = useCallback(async (trimmed: string, controller: AbortController) => {
+    setSearching(true)
+    setSelectedCover(null)
+    try {
+      const found = await searchBooks(trimmed, controller.signal)
+      if (controller.signal.aborted) return
+      setResults(
+        found.map((r) => ({
+          external_id: r.external_id,
+          title: r.title,
+          creator: r.author,
+          year: null,
+          cover_id: r.cover_url,
+        })),
+      )
+      setErrorMsg('')
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      if (controller.signal.aborted) return
+      setResults([])
+      if (error instanceof RateLimitError) {
+        setErrorMsg('Wait a few seconds, then try again.')
+      } else if (error instanceof NetworkError) {
+        setErrorMsg('Network error. Please check your connection.')
+      } else {
+        setErrorMsg('Search is unavailable right now.')
+      }
+    } finally {
+      if (!controller.signal.aborted) setSearching(false)
+    }
+  }, [])
+
+  const beginSearch = useCallback(
+    (trimmed: string) => {
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+      void runSearch(trimmed, controller)
+    },
+    [runSearch],
+  )
+
   useEffect(() => {
     if (!open || tab !== 'search') return
     const trimmed = query.trim()
     if (trimmed.length < 2) return
 
-    let cancelled = false
-
-    const timer = window.setTimeout(async () => {
-      if (cancelled) return
-      setSearching(true)
-      setSearchError('')
-      setSelectedCover(null)
-
-      try {
-        const results = await searchBooks(trimmed)
-        if (cancelled) return
-        setResults(
-          results.map((r) => ({
-            external_id: r.id,
-            title: r.title,
-            creator: r.author,
-            year: null,
-            cover_id: r.cover_url,
-          })),
-        )
-      } catch {
-        if (!cancelled) {
-          setSearchError('Search is currently unavailable. Please add manually.')
-          setResults([])
-        }
-      } finally {
-        if (!cancelled) setSearching(false)
-      }
+    const timer = window.setTimeout(() => {
+      beginSearch(trimmed)
     }, 300)
 
     return () => {
-      cancelled = true
       window.clearTimeout(timer)
+      abortRef.current?.abort()
     }
-  }, [open, tab, query])
+  }, [open, tab, query, beginSearch])
+
+  function retrySearch() {
+    const trimmed = query.trim()
+    if (trimmed.length < 2 || retryDisabled) return
+    setRetryDisabled(true)
+    clearRetryTimer()
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = null
+      setRetryDisabled(false)
+    }, 3000)
+    beginSearch(trimmed)
+  }
 
   if (!open) return null
 
@@ -166,7 +210,9 @@ export function AddMediaModal({
     setQuery('')
     setResults([])
     setSearching(false)
-    setSearchError('')
+    setErrorMsg('')
+    setRetryDisabled(false)
+    clearRetryTimer()
     setManualTitle('')
     setManualCreator('')
     setManualYear('')
@@ -364,7 +410,9 @@ export function AddMediaModal({
     setTab('manual')
     setQuery('')
     setResults([])
-    setSearchError('')
+    clearRetryTimer()
+    setRetryDisabled(false)
+    setErrorMsg('')
   }
 
   return (
@@ -453,11 +501,14 @@ export function AddMediaModal({
               disabled={!online}
               onChange={(event) => {
                 const value = event.target.value
+                clearRetryTimer()
+                setRetryDisabled(false)
+                setErrorMsg('')
                 setQuery(value)
                 if (value.trim().length < 2) {
                   setResults([])
                   setSearching(false)
-                  setSearchError('')
+                  setErrorMsg('')
                   setSelectedCover(null)
                 }
               }}
@@ -470,14 +521,20 @@ export function AddMediaModal({
                 <p className="text-sm text-muted">Searching</p>
               </div>
             ) : null}
-            <div aria-live="polite">
-              {searchError ? (
-                <p className="text-sm text-ink/70 mt-3 flex items-center gap-2">
-                  <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-                  {searchError}
-                </p>
-              ) : null}
-            </div>
+            {errorMsg ? (
+              <div role="alert" className="text-sm text-ink/70 mt-3 flex items-center gap-2">
+                <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+                <span>{errorMsg}</span>
+                <button
+                  type="button"
+                  disabled={retryDisabled}
+                  onClick={retrySearch}
+                  className="min-h-[44px] rounded-full border border-border-strong px-5 text-sm font-medium text-fg disabled:opacity-50"
+                >
+                  Try Again
+                </button>
+              </div>
+            ) : null}
             {results.length > 0 ? (
               <ul className="flex flex-col gap-2 max-h-64 overflow-y-auto">
                 {results.map((candidate) => (

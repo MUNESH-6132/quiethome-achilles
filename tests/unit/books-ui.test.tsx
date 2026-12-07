@@ -1,10 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { LabelStyleProvider } from '../../src/app/LabelStyleContext'
 import type { BookRecord, BooksRepo } from '../../src/features/books/booksRepo'
 import { BooksPage } from '../../src/features/books/BooksPage'
 import { BookDetailModal } from '../../src/features/books/BookDetailModal'
+import { AddMediaModal } from '../../src/features/books/AddMediaModal'
+import {
+  NetworkError,
+  RateLimitError,
+  searchBooks,
+} from '../../src/lib/googleBooks'
+
+vi.mock('../../src/lib/googleBooks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/googleBooks')>()
+  return { ...actual, searchBooks: vi.fn() }
+})
 
 afterEach(() => {
   vi.useRealTimers()
@@ -204,5 +215,110 @@ describe('BookDetailModal', () => {
     expect(screen.getByRole('alert').textContent).toContain(
       'Current page cannot exceed total pages.',
     )
+  })
+})
+
+describe('AddMediaModal search errors', () => {
+  const searchBooksMock = vi.mocked(searchBooks)
+
+  beforeEach(() => {
+    searchBooksMock.mockReset()
+  })
+
+  function renderModal() {
+    return render(
+      <AddMediaModal open onClose={() => {}} userId="user-1" kind="book" />,
+    )
+  }
+
+  function typeQuery(value: string) {
+    fireEvent.change(screen.getByLabelText('Search books'), {
+      target: { value },
+    })
+  }
+
+  it('shows the rate limit message', async () => {
+    searchBooksMock.mockRejectedValue(new RateLimitError('Rate limited'))
+    renderModal()
+
+    typeQuery('meditations')
+
+    expect(
+      await screen.findByText('Wait a few seconds, then try again.'),
+    ).toBeTruthy()
+  })
+
+  it('shows the network message', async () => {
+    searchBooksMock.mockRejectedValue(new NetworkError('Network request failed'))
+    renderModal()
+
+    typeQuery('meditations')
+
+    expect(
+      await screen.findByText('Network error. Please check your connection.'),
+    ).toBeTruthy()
+  })
+
+  it('shows the generic message for an unexpected error', async () => {
+    searchBooksMock.mockRejectedValue(new Error('boom'))
+    renderModal()
+
+    typeQuery('meditations')
+
+    expect(
+      await screen.findByText('Search is unavailable right now.'),
+    ).toBeTruthy()
+  })
+
+  it('does not show an error for an AbortError', async () => {
+    searchBooksMock.mockRejectedValue(
+      new DOMException('Aborted', 'AbortError'),
+    )
+    renderModal()
+
+    typeQuery('meditations')
+
+    await waitFor(() => expect(searchBooksMock).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText('Search is unavailable right now.')).toBeNull()
+  })
+
+  it('keeps Manual Entry reachable while an error is shown', async () => {
+    searchBooksMock.mockRejectedValue(new NetworkError('Network request failed'))
+    renderModal()
+
+    typeQuery('meditations')
+    await screen.findByText('Network error. Please check your connection.')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual Entry' }))
+    expect(screen.getByLabelText('Title')).toBeTruthy()
+  })
+
+  it('disables Try Again for 3 seconds and re-runs the search', async () => {
+    vi.useFakeTimers()
+    searchBooksMock.mockRejectedValue(new NetworkError('Network request failed'))
+    renderModal()
+
+    typeQuery('meditations')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300)
+    })
+
+    const retry = screen.getByRole('button', { name: 'Try Again' }) as HTMLButtonElement
+    expect(searchBooksMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(retry)
+    expect(searchBooksMock).toHaveBeenCalledTimes(2)
+    expect(retry.disabled).toBe(true)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2999)
+    })
+    expect(retry.disabled).toBe(true)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    expect(retry.disabled).toBe(false)
   })
 })

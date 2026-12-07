@@ -44,4 +44,10 @@ describe('parseEnv', () => {
   it('rejects an unknown VITE_APP_ENV', () => {
     expect(() => parseEnv({ VITE_APP_ENV: 'qa' })).toThrow()
   })
+
+  it('leaves VITE_GOOGLE_BOOKS_KEY unset without throwing', () => {
+    expect(parseEnv({}).VITE_GOOGLE_BOOKS_KEY).toBeUndefined()
+    expect(parseEnv({ VITE_GOOGLE_BOOKS_KEY: '' }).VITE_GOOGLE_BOOKS_KEY).toBeUndefined()
+    expect(parseEnv({ VITE_GOOGLE_BOOKS_KEY: '   ' }).VITE_GOOGLE_BOOKS_KEY).toBeUndefined()
+  })
 })

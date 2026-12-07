@@ -1,38 +1,55 @@
 import type { BookRow } from '../types/database'
+import { env } from '../shared/lib/env'
 
 export type GoogleBookResult = Pick<BookRow, 'title' | 'author' | 'cover_url'> & {
-  id: string
+  external_id: string
 }
 
-export async function searchBooks(query: string): Promise<GoogleBookResult[]> {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(
-    query,
-  )}&maxResults=5`
+export class RateLimitError extends Error {}
+export class NetworkError extends Error {}
 
+const ENDPOINT = 'https://www.googleapis.com/books/v1/volumes'
+
+export async function searchBooks(
+  query: string,
+  signal?: AbortSignal,
+): Promise<GoogleBookResult[]> {
+  const params = new URLSearchParams({
+    q: query,
+    maxResults: '8',
+    printType: 'books',
+    fields: 'items(id,volumeInfo(title,authors,imageLinks,publishedDate))',
+  })
+  const key = env.VITE_GOOGLE_BOOKS_KEY
+  if (key) params.set('key', key)
+
+  let response: Response
   try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'application/json',
-      },
+    response = await fetch(`${ENDPOINT}?${params}`, {
+      signal,
+      headers: { Accept: 'application/json' },
     })
-
-    if (!response.ok) {
-      throw new Error(`Google Books search failed: ${response.statusText}`)
-    }
-
-    const data = await response.json()
-    const results: GoogleBookResult[] = (data.items ?? []).map((item: any) => ({
-      id: item.id,
-      title: item.volumeInfo?.title ?? 'Untitled',
-      author: item.volumeInfo?.authors?.join(', ') ?? null,
-      cover_url:
-        item.volumeInfo?.imageLinks?.thumbnail?.replace('http://', 'https://') ??
-        null,
-    }))
-
-    return results
   } catch (error) {
-    console.error('Google Books Error:', error)
-    throw error
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new NetworkError('Network request failed')
   }
+
+  if (response.status === 429) throw new RateLimitError('Rate limited')
+  if (!response.ok) throw new Error(`Google Books returned ${response.status}`)
+
+  const data = await response.json()
+  return (data.items ?? [])
+    .filter((item: any) => item.volumeInfo?.title)
+    .map((item: any) => {
+      const links = item.volumeInfo.imageLinks
+      const raw: string | undefined = links?.thumbnail ?? links?.smallThumbnail
+      return {
+        external_id: item.id,
+        title: item.volumeInfo.title,
+        author: item.volumeInfo.authors?.join(', ') ?? 'Unknown author',
+        cover_url: raw
+          ? raw.replace('http://', 'https://').replace('&edge=curl', '')
+          : null,
+      }
+    })
 }
