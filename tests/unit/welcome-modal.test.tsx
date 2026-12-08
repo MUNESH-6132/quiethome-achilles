@@ -79,6 +79,7 @@ describe('WelcomeModal seedDemoData', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Begin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(screen.getByRole('button', { name: /Start with the Classics/i }))
 
     await waitFor(() => {
@@ -114,6 +115,7 @@ describe('WelcomeModal seedDemoData', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Begin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(screen.getByRole('button', { name: /Start with the Classics/i }))
 
     await waitFor(() => {
@@ -165,5 +167,28 @@ describe('WelcomeModal seedDemoData', () => {
     ).toBe(false)
     expect(screen.getByText('A PRACTICE OF ATTENTION')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'WELCOME TO ACHILLES' })).toBeVisible()
+  })
+
+  it('saves the birthday and advances to the curated choice', () => {
+    render(
+      <WelcomeModal
+        open={true}
+        bookCount={0}
+        movieCount={0}
+        journalCount={0}
+        onComplete={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Begin' }))
+    fireEvent.change(screen.getByLabelText('When were you born?'), {
+      target: { value: '1990-05-15' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(localStorage.getItem('achilles_birthday')).toBe('1990-05-15')
+    expect(
+      screen.getByRole('heading', { name: /how would you like to begin/i }),
+    ).toBeInTheDocument()
   })
 })

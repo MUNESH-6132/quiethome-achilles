@@ -7,6 +7,7 @@ import { useAuthOptional } from '../../app/AuthContext'
 import { useLabel } from '../../i18n/useLabel'
 import { PageTitle } from '../../shared/ui/PageTitle'
 import { StateView } from '../../shared/ui/StateView'
+import { calculateDaysLived, isBirthday } from '../../shared/lib/dateUtils'
 import { getSupabaseClient } from '../../shared/supabase/client'
 import { DEMO_USER_ID } from '../../data/demoData'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -402,6 +403,7 @@ export function HomePage() {
   const [welcomeShown, setWelcomeShown] = useState(false)
   const [addBookOpen, setAddBookOpen] = useState(false)
   const [journalEntryCount, setJournalEntryCount] = useState(0)
+  const [birthday] = useState(() => localStorage.getItem('achilles_birthday'))
 
   useEffect(() => {
     let cancelled = false
@@ -594,9 +596,17 @@ export function HomePage() {
             {HOME_DATE_LABEL}
           </p>
           <PageTitle>{label('nav.home')}</PageTitle>
-          <p className="mt-1 max-w-prose text-sm text-muted md:mt-2">
-            Books to read, films to watch, and a steady record of your days.
-          </p>
+          {birthday ? (
+            <p className="mt-1 max-w-prose text-sm font-medium text-ink/60 md:mt-2">
+              {isBirthday(birthday)
+                ? 'Happy Birthday. Make it count.'
+                : `Day ${calculateDaysLived(birthday).toLocaleString('en-US')}. Make it count.`}
+            </p>
+          ) : (
+            <p className="mt-1 max-w-prose text-sm text-muted md:mt-2">
+              Books to read, films to watch, and a steady record of your days.
+            </p>
+          )}
         </header>
 
         <section

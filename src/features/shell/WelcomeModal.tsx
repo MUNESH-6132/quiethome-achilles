@@ -60,7 +60,8 @@ export function WelcomeModal({
   journalCount: number
   onComplete: () => void
 }) {
-  const [step, setStep] = useState<1 | 2>(1)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [birthday, setBirthday] = useState('')
   const isDemoMode = useAuthStore((state) => state.isDemoMode)
   const auth = useAuthOptional()
   const userId = auth?.user?.id
@@ -125,6 +126,12 @@ export function WelcomeModal({
     onComplete()
   }
 
+  function handleBirthdayContinue() {
+    const value = birthday.trim()
+    if (value) localStorage.setItem('achilles_birthday', value)
+    setStep(3)
+  }
+
   return (
     <AnimatePresence>
       <motion.div
@@ -182,9 +189,47 @@ export function WelcomeModal({
                 </PressableScale>
               </motion.div>
             </motion.div>
-          ) : (
+          ) : step === 2 ? (
             <motion.div
               key="step-2"
+              variants={reducedMotion ? undefined : staggerContainerVariants}
+              initial={reducedMotion ? false : 'hidden'}
+              animate="visible"
+              className="flex flex-col gap-4"
+            >
+              <motion.h2
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="font-title text-xl md:text-2xl tracking-tight text-charcoal"
+              >
+                When were you born?
+              </motion.h2>
+              <motion.div variants={reducedMotion ? undefined : staggerItemVariants}>
+                <input
+                  type="date"
+                  aria-label="When were you born?"
+                  value={birthday}
+                  onChange={(event) => setBirthday(event.target.value)}
+                  className="min-h-11 w-full rounded-md border border-hairline bg-warm-paper px-4 text-sm text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                />
+              </motion.div>
+              <motion.div
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="mt-4 w-full"
+              >
+                <PressableScale className="w-full">
+                  <button
+                    type="button"
+                    onClick={handleBirthdayContinue}
+                    className="min-h-11 w-full rounded-md bg-charcoal text-warm-paper px-6 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    Continue
+                  </button>
+                </PressableScale>
+              </motion.div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="step-3"
               variants={reducedMotion ? undefined : staggerContainerVariants}
               initial={reducedMotion ? false : 'hidden'}
               animate="visible"
