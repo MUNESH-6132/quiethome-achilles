@@ -14,9 +14,9 @@ const db = vi.hoisted(() => {
   return { state, upsert, eq, remove, from }
 })
 
-vi.mock('../../src/lib/supabase', () => ({
-  isSupabaseConfigured: true,
-  supabase: { from: db.from },
+vi.mock('../../src/shared/supabase/client', () => ({
+  isMockMode: false,
+  getSupabaseClient: () => ({ from: db.from }),
 }))
 
 import { useAuthStore } from '../../src/store/useAuthStore'

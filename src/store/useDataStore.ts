@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { supabase } from '../lib/supabase'
+import { getSupabaseClient } from '../shared/supabase/client'
 import { useSyncQueue } from './useSyncQueue'
 import type { BookRow, JournalRow, MovieRow, SyncStatus, TaskRow } from '../types/database'
 
@@ -41,30 +41,35 @@ function upsertRow<T extends { id: string }>(rows: T[], row: T): T[] {
 }
 
 async function pushBook(book: BookRow): Promise<boolean> {
+  const supabase = getSupabaseClient()
   if (!supabase) return false
   const { error } = await supabase.from('books').upsert(book)
   return error === null
 }
 
 async function pushMovie(movie: MovieRow): Promise<boolean> {
+  const supabase = getSupabaseClient()
   if (!supabase) return false
   const { error } = await supabase.from('titles').upsert(movie)
   return error === null
 }
 
 async function pushJournal(journal: JournalRow): Promise<boolean> {
+  const supabase = getSupabaseClient()
   if (!supabase) return false
   const { error } = await supabase.from('journals').upsert(journal)
   return error === null
 }
 
 async function pushTask(task: TaskRow): Promise<boolean> {
+  const supabase = getSupabaseClient()
   if (!supabase) return false
   const { error } = await supabase.from('tasks').upsert(task)
   return error === null
 }
 
 async function pushDelete(table: SyncTable, id: string): Promise<boolean> {
+  const supabase = getSupabaseClient()
   if (!supabase) return false
   const { error } = await supabase.from(table).delete().eq('id', id)
   return error === null
@@ -81,6 +86,7 @@ export const useDataStore = create<DataState>()((set, get) => ({
   fetchUserData: async (userId) => {
     if (!userId) return
 
+    const supabase = getSupabaseClient()
     if (!supabase) {
       set({ syncStatus: 'offline' })
       return

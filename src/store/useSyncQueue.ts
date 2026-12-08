@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import { getSupabaseClient, isMockMode } from '../shared/supabase/client'
 import { useAuthStore } from './useAuthStore'
 import { useDataStore } from './useDataStore'
 import type { BookRow, JournalRow, MovieRow, TaskRow } from '../types/database'
@@ -44,6 +44,7 @@ function isOffline() {
 }
 
 async function pushItem(item: SyncQueueItem): Promise<boolean> {
+  const supabase = getSupabaseClient()
   if (!supabase) return false
 
   if (item.action === 'delete') {
@@ -63,7 +64,7 @@ export const useSyncQueue = create<SyncQueueState>()(
       retryCount: 0,
       queueStatus: 'idle',
       enqueue: (input) => {
-        if (useAuthStore.getState().isDemoMode || !isSupabaseConfigured) return
+        if (useAuthStore.getState().isDemoMode || isMockMode) return
 
         const timestamp = new Date().toISOString()
         set((state) => {
@@ -117,7 +118,7 @@ export const useSyncQueue = create<SyncQueueState>()(
         })
       },
       processQueue: async () => {
-        if (useAuthStore.getState().isDemoMode || !isSupabaseConfigured) return
+        if (useAuthStore.getState().isDemoMode || isMockMode) return
         if (get().isProcessing || isOffline()) return
         if (get().queue.length === 0) return
 
