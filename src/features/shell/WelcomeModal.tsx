@@ -3,6 +3,25 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useAuthOptional } from '../../app/AuthContext'
 import { useAuthStore } from '../../store/useAuthStore'
 import { getSupabaseClient } from '../../shared/supabase/client'
+import { PressableScale } from '../../shared/ui/PressableScale'
+
+const staggerContainerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.08,
+    },
+  },
+}
+
+const staggerItemVariants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.25, ease: 'easeOut' as const },
+  },
+}
 
 const MEDITATIONS_BOOK = {
   id: crypto.randomUUID(),
@@ -123,59 +142,97 @@ export function WelcomeModal({
           className="static m-0 w-full max-w-md rounded-lg border border-hairline bg-warm-paper p-5 md:p-8 shadow-card"
         >
           {step === 1 ? (
-            <div className="flex flex-col items-center gap-4 text-center">
-              <p className="font-title text-sm uppercase tracking-wider text-charcoal/70">
+            <motion.div
+              key="step-1"
+              variants={reducedMotion ? undefined : staggerContainerVariants}
+              initial={reducedMotion ? false : 'hidden'}
+              animate="visible"
+              className="flex flex-col items-center gap-4 text-center"
+            >
+              <motion.p
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="font-title text-sm uppercase tracking-wider text-charcoal/70"
+              >
                 A PRACTICE OF ATTENTION
-              </p>
-              <h2 className="font-bebas text-3xl md:text-5xl tracking-tight text-charcoal">
+              </motion.p>
+              <motion.h2
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="font-bebas text-3xl md:text-5xl tracking-tight text-charcoal"
+              >
                 WELCOME TO ACHILLES
-              </h2>
-              <p className="font-quote text-base md:text-lg leading-relaxed text-charcoal max-w-sm">
+              </motion.h2>
+              <motion.p
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="font-quote text-base md:text-lg leading-relaxed text-charcoal max-w-sm"
+              >
                 A quiet record of a life. Your sanctuary is ready.
-              </p>
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="mt-8 min-h-11 w-full rounded-md bg-charcoal text-warm-paper px-6 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              </motion.p>
+              <motion.div
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="mt-8 w-full"
               >
-                Begin
-              </button>
-            </div>
+                <PressableScale className="w-full">
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className="min-h-11 w-full rounded-md bg-charcoal text-warm-paper px-6 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    Begin
+                  </button>
+                </PressableScale>
+              </motion.div>
+            </motion.div>
           ) : (
-            <div className="flex flex-col gap-4">
-              <h2 className="font-title text-xl md:text-2xl tracking-tight text-charcoal">
+            <motion.div
+              key="step-2"
+              variants={reducedMotion ? undefined : staggerContainerVariants}
+              initial={reducedMotion ? false : 'hidden'}
+              animate="visible"
+              className="flex flex-col gap-4"
+            >
+              <motion.h2
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="font-title text-xl md:text-2xl tracking-tight text-charcoal"
+              >
                 HOW WOULD YOU LIKE TO BEGIN?
-              </h2>
-              <motion.button
-                type="button"
-                onClick={handleClassics}
-                className="p-5 flex flex-row items-center gap-4 rounded-md border border-hairline bg-warm-paper text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.98 }}
+              </motion.h2>
+              <motion.div variants={reducedMotion ? undefined : staggerItemVariants}>
+                <PressableScale className="w-full">
+                  <button
+                    type="button"
+                    onClick={handleClassics}
+                    className="w-full min-h-11 p-5 flex flex-row items-center gap-4 text-left rounded-md border border-hairline bg-warm-paper text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    <span className="text-2xl">📚</span>
+                    <div className="flex flex-col gap-1">
+                      <span className="font-title text-base font-semibold">Start with the Classics</span>
+                      <span className="text-xs text-charcoal/60">Meditations &amp; The Seventh Seal</span>
+                    </div>
+                  </button>
+                </PressableScale>
+              </motion.div>
+              <motion.div variants={reducedMotion ? undefined : staggerItemVariants}>
+                <PressableScale className="w-full">
+                  <button
+                    type="button"
+                    onClick={handleCleanSlate}
+                    className="w-full min-h-11 p-5 flex flex-row items-center gap-4 text-left rounded-md border border-hairline bg-warm-paper text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    <span className="text-2xl">📖</span>
+                    <div className="flex flex-col gap-1">
+                      <span className="font-title text-base font-semibold">Start from Scratch</span>
+                      <span className="text-xs text-charcoal/60">A clean slate for your sanctuary</span>
+                    </div>
+                  </button>
+                </PressableScale>
+              </motion.div>
+              <motion.p
+                variants={reducedMotion ? undefined : staggerItemVariants}
+                className="mt-2 text-xs text-center text-charcoal/50"
               >
-                <span className="text-2xl">📚</span>
-                <div className="flex flex-col gap-1">
-                  <span className="font-title text-base font-semibold">Start with the Classics</span>
-                  <span className="text-xs text-charcoal/60">Meditations &amp; The Seventh Seal</span>
-                </div>
-              </motion.button>
-              <motion.button
-                type="button"
-                onClick={handleCleanSlate}
-                className="p-5 flex flex-row items-center gap-4 rounded-md border border-hairline bg-warm-paper text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                <span className="text-2xl">📖</span>
-                <div className="flex flex-col gap-1">
-                  <span className="font-title text-base font-semibold">Start from Scratch</span>
-                  <span className="text-xs text-charcoal/60">A clean slate for your sanctuary</span>
-                </div>
-              </motion.button>
-              <p className="mt-2 text-xs text-center text-charcoal/50">
                 You can always add books and films later.
-              </p>
-            </div>
+              </motion.p>
+            </motion.div>
           )}
         </motion.div>
       </motion.div>

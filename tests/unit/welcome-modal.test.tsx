@@ -1,11 +1,36 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import type { ComponentProps } from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { WelcomeModal } from '../../src/features/shell/WelcomeModal'
 import { useAuthStore } from '../../src/store/useAuthStore'
 
-const mockUpsertBooks = vi.fn()
-const mockUpsertTitles = vi.fn()
-const mockUpdateUser = vi.fn()
+const { mockUpsertBooks, mockUpsertTitles, mockUpdateUser, reducedMotionMock, capturedDivProps } =
+  vi.hoisted(() => ({
+    mockUpsertBooks: vi.fn(),
+    mockUpsertTitles: vi.fn(),
+    mockUpdateUser: vi.fn(),
+    reducedMotionMock: vi.fn(() => false),
+    capturedDivProps: [] as Array<Record<string, unknown>>,
+  }))
+
+vi.mock('motion/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('motion/react')>()
+  const ActualDiv = actual.motion.div
+  const WrappedDiv = (props: ComponentProps<typeof ActualDiv>) => {
+    capturedDivProps.push(props as Record<string, unknown>)
+    return <ActualDiv {...props} />
+  }
+  return {
+    ...actual,
+    useReducedMotion: () => reducedMotionMock(),
+    motion: new Proxy(actual.motion, {
+      get(target, prop, receiver) {
+        if (prop === 'div') return WrappedDiv
+        return Reflect.get(target, prop, receiver)
+      },
+    }),
+  }
+})
 
 vi.mock('../../src/app/AuthContext', () => ({
   useAuthOptional: () => ({
@@ -28,6 +53,8 @@ describe('WelcomeModal seedDemoData', () => {
   beforeEach(() => {
     localStorage.clear()
     useAuthStore.setState({ isDemoMode: false })
+    reducedMotionMock.mockReturnValue(false)
+    capturedDivProps.length = 0
     mockUpsertBooks.mockReset().mockResolvedValue({ error: null })
     mockUpsertTitles.mockReset().mockResolvedValue({ error: null })
     mockUpdateUser.mockReset().mockResolvedValue({ data: {}, error: null })
@@ -95,5 +122,48 @@ describe('WelcomeModal seedDemoData', () => {
 
     expect(errorSpy).toHaveBeenCalledTimes(2)
     expect(localStorage.getItem('achilles_onboarded')).toBe('true')
+  })
+
+  it('staggers mount elements when motion is allowed and skips stagger under reduced motion', () => {
+    reducedMotionMock.mockReturnValue(false)
+    const { rerender } = render(
+      <WelcomeModal
+        open={true}
+        bookCount={0}
+        movieCount={0}
+        journalCount={0}
+        onComplete={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('A PRACTICE OF ATTENTION')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'WELCOME TO ACHILLES' })).toBeInTheDocument()
+    expect(
+      capturedDivProps.some(
+        (p) =>
+          p.initial === 'hidden' &&
+          p.animate === 'visible' &&
+          typeof p.variants === 'object' &&
+          p.variants !== null,
+      ),
+    ).toBe(true)
+
+    capturedDivProps.length = 0
+    reducedMotionMock.mockReturnValue(true)
+    rerender(
+      <WelcomeModal
+        open={true}
+        bookCount={0}
+        movieCount={0}
+        journalCount={0}
+        onComplete={vi.fn()}
+      />,
+    )
+
+    expect(
+      capturedDivProps.some((p) => p.initial === 'hidden'),
+    ).toBe(false)
+    expect(screen.getByText('A PRACTICE OF ATTENTION')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'WELCOME TO ACHILLES' })).toBeVisible()
   })
 })

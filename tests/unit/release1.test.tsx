@@ -37,6 +37,17 @@ describe('Release 1 pages', () => {
       screen.getByRole('region', { name: 'Timeline' }),
     )
     expect(document.querySelector('img[src^="http"]')).toBeNull()
+
+    const readingCard = screen.getByRole('button', { name: 'Update page' }).closest('article')
+    expect(readingCard?.className).toContain('p-4')
+    expect(readingCard?.className).toContain('md:p-6')
+    expect(screen.getByRole('button', { name: 'Update page' }).className).toContain('min-h-11')
+    expect(screen.getByRole('link', { name: 'All books' }).className).toContain('min-h-11')
+    expect(screen.getByRole('link', { name: 'Full queue' }).className).toContain('min-h-11')
+
+    const container = readingHeading.closest('.mx-auto')
+    expect(container?.className).toContain('space-y-6')
+    expect(container?.className).toContain('md:space-y-10')
   })
 
   it('renders Settings export and delete actions', async () => {

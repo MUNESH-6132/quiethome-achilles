@@ -331,7 +331,7 @@ function EmptyPlaceholderIcon({
 function HomeActivityList({ activities }: { activities: Activity[] }) {
   if (activities.length === 0) {
     return (
-      <p className="p-6 text-sm text-muted">
+      <p className="p-4 text-sm text-muted md:p-6">
         Your recent activity will appear here.
       </p>
     )
@@ -358,7 +358,7 @@ function HomeActivityList({ activities }: { activities: Activity[] }) {
           </>
         )
         const rowClassName =
-          'flex flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4'
+          'flex min-h-11 flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4'
 
         return (
           <li key={activity.id} className="border-b border-divider last:border-b-0">
@@ -587,14 +587,14 @@ export function HomePage() {
   const showContent = state === 'empty' || state === 'populated'
 
   return (
-    <div className="mx-auto -mt-3 w-full">
-      <div className="grid grid-cols-1 items-end gap-6 border-b border-divider pb-4 md:pb-6 lg:grid-cols-12">
+    <div className="mx-auto -mt-2 w-full space-y-6 md:-mt-3 md:space-y-10">
+      <div className="grid grid-cols-1 items-end gap-3 border-b border-divider pb-3 md:gap-6 md:pb-6 lg:grid-cols-12">
         <header className="lg:col-span-7">
-          <p className="mb-1 text-xs uppercase tracking-widest tabular-nums text-muted">
+          <p className="mb-0.5 text-xs uppercase tracking-widest tabular-nums text-muted md:mb-1">
             {HOME_DATE_LABEL}
           </p>
           <PageTitle>{label('nav.home')}</PageTitle>
-          <p className="mt-2 max-w-prose text-sm text-muted">
+          <p className="mt-1 max-w-prose text-sm text-muted md:mt-2">
             Books to read, films to watch, and a steady record of your days.
           </p>
         </header>
@@ -611,10 +611,10 @@ export function HomePage() {
                 ? { duration: 0 }
                 : { duration: 3, ease: 'easeInOut' }
             }
-            className="font-editorial text-base italic leading-relaxed text-fg/70 break-words"
+            className="font-editorial text-sm italic leading-snug text-fg/70 break-words md:text-base md:leading-relaxed"
           >
             <p>“{dailyStoicQuote.text}”</p>
-            <footer className="mt-2 text-sm not-italic text-muted">
+            <footer className="mt-1 text-xs not-italic text-muted md:mt-2 md:text-sm">
               {dailyStoicQuote.author}
             </footer>
           </motion.blockquote>
@@ -622,12 +622,12 @@ export function HomePage() {
       </div>
 
       {state === 'loading' ? (
-        <div className="mt-8">
+        <div>
           <StateView state="loading" />
         </div>
       ) : null}
       {state === 'error' ? (
-        <div className="mt-8">
+        <div>
           <StateView
             state="error"
             onRetry={() => {
@@ -644,7 +644,7 @@ export function HomePage() {
             variants={homeContentVariants}
             initial={reducedMotion ? false : 'hidden'}
             animate="visible"
-            className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
+            className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
           >
             <motion.section
               variants={homeSectionVariants}
@@ -659,7 +659,7 @@ export function HomePage() {
                 </h2>
                 <Link
                   to="/books"
-                  className="text-xs text-muted underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center text-xs text-muted underline underline-offset-2"
                 >
                   All books
                 </Link>
@@ -668,7 +668,7 @@ export function HomePage() {
                 <motion.article
                   whileHover={reducedMotion ? undefined : cardHoverMotion}
                   whileTap={reducedMotion ? undefined : tapMotion}
-                  className="relative z-0 flex flex-col gap-3 rounded-xl border border-divider bg-surface p-5 shadow-card"
+                  className="relative z-0 flex flex-col gap-3 rounded-xl border border-divider bg-surface p-4 shadow-card md:p-6"
                 >
                   <div className="flex min-w-0 items-start gap-4">
                     <div
@@ -715,7 +715,7 @@ export function HomePage() {
                     >
                       <button
                         type="button"
-                        className="min-h-11 rounded-xl border border-border-strong/30 px-4 py-2 text-fg hover:bg-fg/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-strong/30 px-4 py-2 text-fg hover:bg-fg/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         onClick={() => setSelectedBook(reading)}
                       >
                         Update page
@@ -726,7 +726,7 @@ export function HomePage() {
               ) : (
                 <motion.div
                   whileHover={reducedMotion ? undefined : cardHoverMotion}
-                  className="relative z-0 flex items-start gap-4 rounded-xl border border-divider bg-surface p-5 shadow-card"
+                  className="relative z-0 flex items-start gap-4 rounded-xl border border-divider bg-surface p-4 shadow-card md:p-6"
                 >
                   <EmptyPlaceholderIcon reducedMotion={reducedMotion} />
                   <div className="min-w-0">
@@ -755,7 +755,7 @@ export function HomePage() {
                   </h2>
                   <Link
                     to="/movies"
-                    className="text-xs text-muted underline underline-offset-2"
+                    className="inline-flex min-h-11 items-center text-xs text-muted underline underline-offset-2"
                   >
                     Full queue
                   </Link>
@@ -766,7 +766,7 @@ export function HomePage() {
                       <motion.article
                         whileHover={reducedMotion ? undefined : cardHoverMotion}
                         whileTap={reducedMotion ? undefined : tapMotion}
-                        className="relative z-0 flex items-center gap-4 rounded-xl border border-divider bg-surface p-4 shadow-card"
+                        className="relative z-0 flex items-center gap-4 rounded-xl border border-divider bg-surface p-4 shadow-card md:p-6"
                       >
                         <div
                           aria-hidden="true"

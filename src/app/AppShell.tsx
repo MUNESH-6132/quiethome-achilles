@@ -51,9 +51,9 @@ function FloatingDock() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] left-1/2 z-30 w-[90%] max-w-sm -translate-x-1/2 rounded-full border border-border-strong/20 bg-surface p-2 shadow-lg lg:bottom-auto lg:left-8 lg:top-1/2 lg:w-auto lg:max-w-none lg:-translate-y-1/2 lg:translate-x-0"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] left-1/2 z-30 w-[90%] max-w-sm -translate-x-1/2 rounded-full border border-border-strong/20 bg-surface px-3 py-2 shadow-lg lg:bottom-auto lg:left-8 lg:top-1/2 lg:w-auto lg:max-w-none lg:-translate-y-1/2 lg:translate-x-0 lg:p-2"
     >
-      <ul className="flex items-center justify-around gap-1 lg:flex-col">
+      <ul className="flex items-center justify-between gap-2 sm:gap-3 lg:flex-col lg:justify-start lg:gap-1">
         {primaryNavLinks.map(({ to, label: key, icon: Icon, end }) => {
           const translatedLabel = label(key)
           const displayLabel =
@@ -400,8 +400,8 @@ export function AppShell() {
       {/* Main content */}
       <main
         id="main"
-        className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-6 md:px-6 md:pt-12 lg:pl-24 lg:pr-8 ${
-          publicPage ? 'pb-8 md:pb-12' : 'pb-24 md:pb-12'
+        className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-4 md:px-6 md:pt-12 lg:pl-24 lg:pr-8 ${
+          publicPage ? 'pb-8 md:pb-12' : 'pb-32 lg:pb-12'
         }`}
       >
         <MotionConfig reducedMotion="user">

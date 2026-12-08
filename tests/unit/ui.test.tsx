@@ -1,11 +1,42 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { ComponentProps } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { Button } from '../../src/shared/ui/Button'
 import { Card } from '../../src/shared/ui/Card'
 import { BrandMark } from '../../src/shared/ui/BrandMark'
 import { PageTitle } from '../../src/shared/ui/PageTitle'
+import { PressableScale } from '../../src/shared/ui/PressableScale'
 import { SegmentedControl } from '../../src/shared/ui/SegmentedControl'
 import { StateView } from '../../src/shared/ui/StateView'
+
+const { reducedMotionMock, capturedDivProps } = vi.hoisted(() => ({
+  reducedMotionMock: vi.fn(() => false),
+  capturedDivProps: [] as Array<Record<string, unknown>>,
+}))
+
+vi.mock('motion/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('motion/react')>()
+  const ActualDiv = actual.motion.div
+  const WrappedDiv = (props: ComponentProps<typeof ActualDiv>) => {
+    capturedDivProps.push(props as Record<string, unknown>)
+    return <ActualDiv {...props} />
+  }
+  return {
+    ...actual,
+    useReducedMotion: () => reducedMotionMock(),
+    motion: new Proxy(actual.motion, {
+      get(target, prop, receiver) {
+        if (prop === 'div') return WrappedDiv
+        return Reflect.get(target, prop, receiver)
+      },
+    }),
+  }
+})
+
+beforeEach(() => {
+  reducedMotionMock.mockReturnValue(false)
+  capturedDivProps.length = 0
+})
 
 describe('Button', () => {
   it('has a 44px minimum height', () => {
@@ -178,5 +209,37 @@ describe('StateView', () => {
     const user = (await import('@testing-library/user-event')).default
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('PressableScale', () => {
+  it('renders children and applies spring hover/tap scale when motion is allowed', () => {
+    reducedMotionMock.mockReturnValue(false)
+    render(
+      <PressableScale>
+        <span>Press me</span>
+      </PressableScale>,
+    )
+
+    expect(screen.getByText('Press me')).toBeInTheDocument()
+    const props = capturedDivProps.at(-1)
+    expect(props?.whileHover).toEqual({ scale: 1.01 })
+    expect(props?.whileTap).toEqual({ scale: 0.97 })
+    expect(props?.transition).toEqual({ type: 'spring', stiffness: 400, damping: 25 })
+  })
+
+  it('disables scale animations when useReducedMotion returns true', () => {
+    reducedMotionMock.mockReturnValue(true)
+    render(
+      <PressableScale>
+        <span>Still element</span>
+      </PressableScale>,
+    )
+
+    expect(screen.getByText('Still element')).toBeInTheDocument()
+    const props = capturedDivProps.at(-1)
+    expect(props?.whileHover).toBeUndefined()
+    expect(props?.whileTap).toBeUndefined()
+    expect(props?.transition).toEqual({ duration: 0 })
   })
 })

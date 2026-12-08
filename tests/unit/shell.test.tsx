@@ -222,4 +222,22 @@ describe('AppShell navigation', () => {
       expect(transform).not.toMatch(/NaN/)
     }
   })
+
+  it('gives main bottom dock clearance, safe-area inset, and 44px spaced dock links', async () => {
+    await renderRouter('/')
+    const main = screen.getByRole('main')
+    expect(main.className).toContain('pb-32')
+    expect(main.className).toContain('lg:pb-12')
+
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' })
+    expect(nav.className).toContain('env(safe-area-inset-bottom)')
+
+    const list = within(nav).getByRole('list')
+    expect(list.className).toContain('gap-2')
+
+    for (const link of within(nav).getAllByRole('link')) {
+      expect(link.className).toContain('min-h-11')
+      expect(link.className).toContain('min-w-11')
+    }
+  })
 })
